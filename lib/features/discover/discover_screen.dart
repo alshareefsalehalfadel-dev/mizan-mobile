@@ -63,7 +63,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final consumed = (widget.appState.summary['calories'] ?? 0).toDouble();
     final smart = NutritionEngine.calculateSmartPortion(
       per100g: macros,
-      remainingCalories: widget.appState.targetCalories - consumed,
+      remainingCalories: widget.appState.targetCalories.toDouble() - consumed,
       remainingProteinG: widget.appState.targetProteinG - (widget.appState.summary['proteinG'] ?? 0).toDouble(),
       remainingCarbsG: widget.appState.targetCarbsG - (widget.appState.summary['carbsG'] ?? 0).toDouble(),
       remainingFatG: widget.appState.targetFatG - (widget.appState.summary['fatG'] ?? 0).toDouble(),

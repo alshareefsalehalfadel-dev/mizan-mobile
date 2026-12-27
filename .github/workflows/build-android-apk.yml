@@ -42,6 +42,7 @@ jobs:
       - name: Generate Android platform scaffolding
         run: |
           flutter create --platforms=android --org com.mizan --project-name mizan_mobile .
+          rm -f test/widget_test.dart
           # Patch applicationId & minSdk cleanly for both Groovy and Kotlin Gradle DSL
           if [ -f android/app/build.gradle.kts ]; then
             sed -i 's/applicationId = "com.mizan.mizan_mobile"/applicationId = "com.mizan.nutrition"/' android/app/build.gradle.kts
