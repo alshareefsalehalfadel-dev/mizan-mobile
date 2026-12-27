@@ -2,6 +2,7 @@
 .dart_tool/
 .packages
 build/
+dist/
 pubspec.lock
 
 # Generated Android platform (generated cleanly in CI)
