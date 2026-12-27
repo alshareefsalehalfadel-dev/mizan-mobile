@@ -1,0 +1,249 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mizan_mobile/core/state/app_state.dart';
+import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/features/food/meal_vision_sheet.dart';
+
+class FoodScreen extends StatefulWidget {
+  const FoodScreen({
+    super.key,
+    required this.appState,
+    this.autoOpenVision = false,
+    this.onVisionOpened,
+  });
+
+  final AppState appState;
+  final bool autoOpenVision;
+  final VoidCallback? onVisionOpened;
+
+  @override
+  State<FoodScreen> createState() => _FoodScreenState();
+}
+
+class _FoodScreenState extends State<FoodScreen> {
+  final _picker = ImagePicker();
+  final _noteCtrl = TextEditingController();
+  final _searchCtrl = TextEditingController();
+  List<Map<String, dynamic>> _foods = [];
+  bool _analyzing = false;
+  bool _searching = false;
+  String? _statusMsg;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFoods('');
+  }
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadFoods(String q) async {
+    setState(() => _searching = true);
+    try {
+      final list = await widget.appState.api.searchFoods(q);
+      if (mounted) setState(() => _foods = list);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  Future<void> _scanMeal(ImageSource source) async {
+    final isAr = widget.appState.isArabic;
+    try {
+      final picked = source == ImageSource.camera
+          ? await _picker.pickImage(source: ImageSource.camera, maxWidth: 1280)
+          : await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1280);
+      if (picked == null) return;
+
+      setState(() {
+        _analyzing = true;
+        _statusMsg = null;
+      });
+
+      final dataUrl = await widget.appState.api.compressImageToDataUrl(File(picked.path));
+      final visionRes = await widget.appState.api.analyzeMealPhotos(
+        photoDataUrls: [dataUrl],
+        note: _noteCtrl.text.trim(),
+        language: isAr ? 'ar' : 'en',
+      );
+
+      if (!mounted) return;
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => MealVisionSheet(
+          appState: widget.appState,
+          response: visionRes,
+          onSaved: () => _noteCtrl.clear(),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _statusMsg = e.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _analyzing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr = widget.appState.isArabic;
+    return Scaffold(
+      appBar: AppBar(title: Text(isAr ? 'الطعام وتحليل الوجبات' : 'Food & AI Meal Vision')),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 118),
+        children: [
+          GlassCard(
+            dark: true,
+            padding: const EdgeInsetsDirectional.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isAr ? 'حلّل وجبتك بالكاميرا' : 'Analyze Your Meal by Photo',
+                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isAr
+                      ? 'صوّر طبقك وعدّل الغرامات بدقة قبل الحفظ. نطابق الأصناف مع قاعدة الأطعمة السورية.'
+                      : 'Snap your meal and adjust exact gram weights before saving.',
+                  style: const TextStyle(color: MizanColors.softMint, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _noteCtrl,
+                  style: const TextStyle(color: MizanColors.heading),
+                  decoration: InputDecoration(
+                    hintText: isAr ? 'ملاحظة اختيارية (مثال: شاورما دجاج مع توم)' : 'Optional hint (e.g., grilled chicken + rice)',
+                    fillColor: Colors.white.withValues(alpha: 0.94),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PressableScale(
+                        onTap: _analyzing ? null : () => _scanMeal(ImageSource.camera),
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(vertical: 13),
+                          decoration: BoxDecoration(
+                            color: MizanColors.softMint,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.camera_alt_rounded, color: MizanColors.forest, size: 18),
+                              const SizedBox(width: 6),
+                              Text(isAr ? 'التقاط صورة' : 'Camera',
+                                  style: const TextStyle(color: MizanColors.forest, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: PressableScale(
+                        onTap: _analyzing ? null : () => _scanMeal(ImageSource.gallery),
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(vertical: 13),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.photo_library_rounded, color: Colors.white, size: 18),
+                              const SizedBox(width: 6),
+                              Text(isAr ? 'المعرض' : 'Gallery',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_analyzing) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(color: MizanColors.softMint),
+                ],
+                if (_statusMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_statusMsg!, style: const TextStyle(color: Color(0xFFFFD6A5), fontSize: 12)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            isAr ? 'قاعدة الأطعمة السورية والعالمية' : 'Syrian & Global Foods Database',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _searchCtrl,
+            onSubmitted: _loadFoods,
+            decoration: InputDecoration(
+              hintText: isAr ? 'ابحث عن: مقلوبة، كبة، فتة حمص...' : 'Search: Maqluba, Kibbeh, Fatteh...',
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () => _loadFoods(_searchCtrl.text),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_searching)
+            const Center(child: Padding(padding: EdgeInsetsDirectional.all(20), child: CircularProgressIndicator()))
+          else
+            ..._foods.map((f) {
+              final p100 = Map<String, dynamic>.from(f['nutritionPer100g'] as Map? ?? const {});
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 10),
+                child: GlassCard(
+                  borderRadius: 18,
+                  padding: const EdgeInsetsDirectional.all(14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              (isAr ? f['nameAr'] : f['nameEn']).toString(),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isAr ? 'لكل 100غ • معتمد' : 'per 100g • Verified',
+                              style: const TextStyle(fontSize: 12, color: MizanColors.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      LtrNumber(
+                        '${p100['calories'] ?? 0} kcal',
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: MizanColors.forest),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}
