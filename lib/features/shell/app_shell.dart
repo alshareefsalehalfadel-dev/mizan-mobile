@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:mizan_mobile/core/config.dart';
+import 'package:mizan_mobile/core/services/app_update_service.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/update_available_sheet.dart';
 import 'package:mizan_mobile/features/coach/coach_screen.dart';
 import 'package:mizan_mobile/features/discover/discover_screen.dart';
 import 'package:mizan_mobile/features/food/food_screen.dart';
@@ -19,6 +22,29 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
   bool _openVisionOnFood = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (MizanConfig.enableExternalSyriaPayments) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdateSilently());
+    }
+  }
+
+  Future<void> _checkForUpdateSilently() async {
+    try {
+      final result = await AppUpdateService().checkForUpdate();
+      if (result != null && result.updateAvailable && mounted) {
+        await showMizanUpdateSheet(
+          context,
+          result: result,
+          isArabic: widget.appState.isArabic,
+        );
+      }
+    } catch (_) {
+      // Silent on network/offline errors during startup
+    }
+  }
 
   void _goToFoodVision() {
     setState(() {

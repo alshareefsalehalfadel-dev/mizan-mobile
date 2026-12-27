@@ -34,29 +34,187 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Generate Android platform scaffolding
+      - name: Generate Android platform scaffolding & configure signing
+        env:
+          MIZAN_KEYSTORE_B64: ${{ secrets.MIZAN_KEYSTORE_B64 }}
+          MIZAN_KEYSTORE_PASSWORD: ${{ secrets.MIZAN_KEYSTORE_PASSWORD }}
+          MIZAN_KEY_ALIAS: ${{ secrets.MIZAN_KEY_ALIAS }}
+          MIZAN_KEY_PASSWORD: ${{ secrets.MIZAN_KEY_PASSWORD }}
         run: |
           flutter create --platforms=android --org com.mizan --project-name mizan_mobile .
           rm -f test/widget_test.dart
-          # Patch applicationId & minSdk cleanly for both Groovy and Kotlin Gradle DSL
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/applicationId = "com.mizan.mizan_mobile"/applicationId = "com.mizan.nutrition"/' android/app/build.gradle.kts
-            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
-          elif [ -f android/app/build.gradle ]; then
-            sed -i 's/applicationId "com.mizan.mizan_mobile"/applicationId "com.mizan.nutrition"/' android/app/build.gradle
-            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle
-            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle
+
+          if [ -n "$MIZAN_KEYSTORE_B64" ]; then
+            printf '%s' "$MIZAN_KEYSTORE_B64" | base64 -d > android/app/mizan-release.jks
+            cat > android/key.properties <<EOF
+          storePassword=${MIZAN_KEYSTORE_PASSWORD}
+          keyPassword=${MIZAN_KEY_PASSWORD}
+          keyAlias=${MIZAN_KEY_ALIAS}
+          storeFile=mizan-release.jks
+          EOF
+            echo "Persistent release keystore configured."
+          else
+            echo "::warning::MIZAN_KEYSTORE_B64 secret missing; falling back to debug signing."
           fi
-          # Patch app label & Camera + Internet permissions
-          sed -i 's/android:label="[^"]*"/android:label="MIZAN | ميزان"/' android/app/src/main/AndroidManifest.xml
-          if ! grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml; then
-            sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.CAMERA"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
-          fi
+
+          mkdir -p android/app/src/main/res/xml
+          cat > android/app/src/main/res/xml/mizan_file_paths.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <cache-path name="mizan_cache" path="." />
+              <external-cache-path name="mizan_external_cache" path="." />
+          </paths>
+          EOF
+
+          cat > android/app/src/main/kotlin/com/mizan/mizan_mobile/MainActivity.kt <<'EOF'
+          package com.mizan.mizan_mobile
+
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.provider.Settings
+          import androidx.core.content.FileProvider
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import java.io.File
+
+          class MainActivity : FlutterActivity() {
+              private val updaterChannel = "com.mizan.nutrition/updater"
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, updaterChannel)
+                      .setMethodCallHandler { call, result ->
+                          if (call.method == "installApk") {
+                              val filePath = call.argument<String>("filePath")
+                              if (filePath.isNullOrBlank()) {
+                                  result.error("INVALID_PATH", "APK path is empty", null)
+                                  return@setMethodCallHandler
+                              }
+                              try {
+                                  val status = launchApkInstaller(File(filePath))
+                                  result.success(status)
+                              } catch (e: Exception) {
+                                  result.error("INSTALL_ERROR", e.message, null)
+                              }
+                          } else {
+                              result.notImplemented()
+                          }
+                      }
+              }
+
+              private fun launchApkInstaller(file: File): String {
+                  if (!file.exists()) {
+                      throw IllegalArgumentException("APK file does not exist")
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                      !packageManager.canRequestPackageInstalls()
+                  ) {
+                      val settingsIntent = Intent(
+                          Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                          Uri.parse("package:$packageName")
+                      ).apply {
+                          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                      }
+                      startActivity(settingsIntent)
+                      return "needs_permission"
+                  }
+
+                  val authority = "$packageName.mizan.fileprovider"
+                  val contentUri = FileProvider.getUriForFile(this, authority, file)
+                  val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                      setDataAndType(contentUri, "application/vnd.android.package-archive")
+                      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  }
+                  startActivity(installIntent)
+                  return "launched"
+              }
+          }
+          EOF
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle_kts = Path("android/app/build.gradle.kts")
+          if gradle_kts.exists():
+              text = gradle_kts.read_text(encoding="utf-8")
+              imports = "import java.io.FileInputStream\nimport java.util.Properties\n\n"
+              if "java.util.Properties" not in text:
+                  text = imports + text
+              props_block = (
+                  'val keystoreProperties = Properties()\n'
+                  'val keystorePropertiesFile = rootProject.file("key.properties")\n'
+                  'val hasReleaseKeystore = keystorePropertiesFile.exists()\n'
+                  'if (hasReleaseKeystore) {\n'
+                  '    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }\n'
+                  '}\n\n'
+              )
+              if "hasReleaseKeystore" not in text:
+                  text = text.replace("android {", props_block + "android {", 1)
+              text = text.replace(
+                  'applicationId = "com.mizan.mizan_mobile"',
+                  'applicationId = "com.mizan.nutrition"',
+              )
+              text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+              signing_block = (
+                  '    signingConfigs {\n'
+                  '        if (hasReleaseKeystore) {\n'
+                  '            create("release") {\n'
+                  '                keyAlias = keystoreProperties.getProperty("keyAlias")\n'
+                  '                keyPassword = keystoreProperties.getProperty("keyPassword")\n'
+                  '                storeFile = file(keystoreProperties.getProperty("storeFile"))\n'
+                  '                storePassword = keystoreProperties.getProperty("storePassword")\n'
+                  '            }\n'
+                  '        }\n'
+                  '    }\n\n'
+              )
+              if 'create("release")' not in text:
+                  text = text.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
+              text = text.replace(
+                  'signingConfig = signingConfigs.getByName("debug")',
+                  'signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else signingConfigs.getByName("debug")',
+              )
+              gradle_kts.write_text(text, encoding="utf-8")
+              print("Patched android/app/build.gradle.kts")
+          else:
+              raise SystemExit("Expected android/app/build.gradle.kts from Flutter scaffolding")
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          m = manifest.read_text(encoding="utf-8")
+          m = re.sub(r'android:label="[^"]*"', 'android:label="MIZAN | ميزان"', m, count=1)
+          perms = (
+              '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+              '    <uses-permission android:name="android.permission.CAMERA"/>\n'
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n'
+          )
+          if "REQUEST_INSTALL_PACKAGES" not in m:
+              m = m.replace("<application", perms + "    <application", 1)
+          provider = (
+              '        <provider\n'
+              '            android:name="androidx.core.content.FileProvider"\n'
+              '            android:authorities="${applicationId}.mizan.fileprovider"\n'
+              '            android:exported="false"\n'
+              '            android:grantUriPermissions="true">\n'
+              '            <meta-data\n'
+              '                android:name="android.support.FILE_PROVIDER_PATHS"\n'
+              '                android:resource="@xml/mizan_file_paths" />\n'
+              '        </provider>\n'
+          )
+          if "mizan.fileprovider" not in m:
+              m = m.replace("    </application>", provider + "    </application>", 1)
+          manifest.write_text(m, encoding="utf-8")
+          print("Patched AndroidManifest.xml")
+          PY
 
       - name: Install dependencies
         run: flutter pub get
@@ -74,22 +232,54 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
 
-      - name: Build release APK
+      - name: Build slim arm64 release APK
         run: |
           flutter build apk --release \
+            --target-platform android-arm64 \
             --dart-define=MIZAN_API_BASE_URL=https://mizan-web.alshareefsalehalfadel.workers.dev \
             --dart-define=ENABLE_EXTERNAL_SYRIA_PAYMENTS=true
+
+      - name: Verify release keystore signature & package artifacts
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          CERT_OUT="$(keytool -printcert -jarfile "$APK")"
+          echo "$CERT_OUT" | head -n 15
+          if ! echo "$CERT_OUT" | grep -q "CN=MIZAN Nutrition"; then
+            echo "::error::APK is NOT signed with the persistent MIZAN Nutrition release keystore!"
+            exit 1
+          fi
+          mkdir -p release-dist
+          cp "$APK" release-dist/app-release.apk
+          cp "$APK" release-dist/mizan-latest.apk
+          (cd release-dist && sha256sum mizan-latest.apk > sha256.txt)
+          ls -lh release-dist/
+          cat release-dist/sha256.txt
 
       - name: Upload mizan-android-apk artifact
         uses: actions/upload-artifact@v4
         with:
           name: mizan-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            release-dist/app-release.apk
+            release-dist/mizan-latest.apk
+            release-dist/sha256.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach APK to GitHub Release (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release with permanent mizan-latest.apk
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: MIZAN | ميزان ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest' }}
+          make_latest: "true"
+          body: |
+            build: 2
+            AR: تحديث منتقي التاريخ والوقت بنظام العجلة السلس والتحديث التلقائي داخل التطبيق وتقليص حجم التطبيق.
+            EN: Liquid Glass wheel date/time pickers, seamless in-app updates with persistent signing, and slim arm64 APK.
+
+            Permanent direct download:
+            https://github.com/alshareefsalehalfadel-dev/mizan-mobile/releases/latest/download/mizan-latest.apk
+          files: |
+            release-dist/mizan-latest.apk
+            release-dist/sha256.txt

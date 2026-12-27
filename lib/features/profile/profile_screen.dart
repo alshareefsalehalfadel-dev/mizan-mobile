@@ -1,15 +1,71 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:mizan_mobile/core/config.dart';
+import 'package:mizan_mobile/core/services/app_update_service.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
+import 'package:mizan_mobile/core/widgets/update_available_sheet.dart';
 import 'package:mizan_mobile/features/auth/splash_screen.dart';
 import 'package:mizan_mobile/features/profile/subscribe_screen.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.appState});
 
   final AppState appState;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _checkingUpdate = false;
+
+  AppState get appState => widget.appState;
+
+  Future<void> _manualCheckForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final isAr = appState.isArabic;
+    try {
+      final result = await AppUpdateService().checkForUpdate();
+      if (!mounted) return;
+      if (result != null && result.updateAvailable) {
+        await showMizanUpdateSheet(
+          context,
+          result: result,
+          isArabic: isAr,
+        );
+      } else {
+        final info = await PackageInfo.fromPlatform();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: MizanColors.mizanGreen,
+            content: Text(
+              isAr
+                  ? 'تطبيقك محدّث لآخر إصدار (v${info.version})'
+                  : "You're on the latest version (v${info.version})",
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isAr
+                ? 'تعذّر التحقق من التحديثات حالياً'
+                : 'Could not check for updates right now',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
 
   Future<void> _openLogWeightSheet(BuildContext context) async {
     final isAr = appState.isArabic;
@@ -238,6 +294,71 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              if (MizanConfig.enableExternalSyriaPayments) ...[
+                const SizedBox(height: 12),
+                PressableScale(
+                  onTap: _checkingUpdate ? null : _manualCheckForUpdates,
+                  child: GlassCard(
+                    padding: const EdgeInsetsDirectional.all(16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: MizanColors.softMint.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.system_update_rounded,
+                            color: MizanColors.forest,
+                            size: 21,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isAr ? 'التحقق من التحديثات' : 'Check for Updates',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: MizanColors.heading,
+                                ),
+                              ),
+                              Text(
+                                isAr
+                                    ? 'تثبيت آخر إصدار مباشرة بدون فقدان البيانات'
+                                    : 'Install latest release in-place safely',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: MizanColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _checkingUpdate
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: MizanColors.mizanGreen,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                color: MizanColors.muted,
+                                size: 15,
+                              ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               if (appState.isAuthenticated) ...[
                 OutlinedButton.icon(
