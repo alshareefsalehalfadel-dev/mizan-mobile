@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -126,7 +127,51 @@ class HomeScreen extends StatelessWidget {
                     isAr ? 'خلينا نكمل رحلتك نحو التوازن' : "Let's continue your journey to balance",
                     style: const TextStyle(color: MizanColors.muted, fontSize: 14),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: PressableScale(
+                      onTap: () async {
+                        final picked = await showMizanDateWheelPicker(
+                          context,
+                          initialDate: appState.selectedDate,
+                          minDate: DateTime(2024, 1, 1),
+                          maxDate: DateTime.now(),
+                          title: isAr ? 'اختر يوم اليوميات' : 'Select Diary Date',
+                          isArabic: isAr,
+                        );
+                        if (picked != null) {
+                          await appState.setSelectedDate(picked);
+                        }
+                      },
+                      child: GlassCard(
+                        borderRadius: 999,
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.calendar_today_rounded, size: 15, color: MizanColors.mizanGreen),
+                            const SizedBox(width: 8),
+                            Text(
+                              formatDisplayDate(
+                                appState.selectedDate,
+                                isArabic: isAr,
+                                showRelativeToday: true,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: MizanColors.forest,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: MizanColors.forest),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   GlassCard(
                     padding: const EdgeInsetsDirectional.all(20),
                     child: Row(
@@ -261,9 +306,22 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 22),
-                  Text(
-                    isAr ? 'وجبات اليوم' : "Today's Meals",
-                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                  Builder(
+                    builder: (_) {
+                      final now = DateTime.now();
+                      final isToday = appState.selectedDate.year == now.year &&
+                          appState.selectedDate.month == now.month &&
+                          appState.selectedDate.day == now.day;
+                      final heading = isToday
+                          ? (isAr ? 'وجبات اليوم' : "Today's Meals")
+                          : (isAr
+                              ? 'وجبات ${formatDisplayDate(appState.selectedDate, isArabic: true)}'
+                              : 'Meals • ${formatDisplayDate(appState.selectedDate, isArabic: false)}');
+                      return Text(
+                        heading,
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                      );
+                    },
                   ),
                   const SizedBox(height: 10),
                   ...meals.map((m) {

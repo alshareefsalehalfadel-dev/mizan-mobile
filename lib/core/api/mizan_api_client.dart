@@ -352,12 +352,15 @@ class MizanApiClient {
         .toList();
   }
 
-  Future<void> addWeight(double weightKg) async {
+  Future<void> addWeight(double weightKg, {String? dateKey}) async {
     final res = await http
         .post(
           Uri.parse('$_baseUrl/api/weight'),
           headers: await _headers(),
-          body: jsonEncode({'weightKg': weightKg}),
+          body: jsonEncode({
+            'weightKg': weightKg,
+            if (dateKey != null) 'dateKey': dateKey,
+          }),
         )
         .timeout(const Duration(seconds: 12));
     await _handleResponse(res);

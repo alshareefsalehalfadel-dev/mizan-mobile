@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mizan_mobile/core/api/mizan_api_client.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 
 class AppState extends ChangeNotifier {
   AppState({MizanApiClient? apiClient}) : api = apiClient ?? MizanApiClient();
@@ -28,6 +29,7 @@ class AppState extends ChangeNotifier {
   double _targetProteinG = 165;
   double _targetCarbsG = 260;
   double _targetFatG = 80;
+  DateTime _selectedDate = DateTime.now();
 
   Locale get locale => _locale;
   bool get isArabic => _locale.languageCode == 'ar';
@@ -43,6 +45,7 @@ class AppState extends ChangeNotifier {
   double get targetProteinG => _targetProteinG;
   double get targetCarbsG => _targetCarbsG;
   double get targetFatG => _targetFatG;
+  DateTime get selectedDate => _selectedDate;
 
   void toggleLocale() {
     _locale = isArabic ? const Locale('en') : const Locale('ar');
@@ -96,10 +99,37 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setSelectedDate(DateTime date) async {
+    _selectedDate = DateTime(date.year, date.month, date.day);
+    notifyListeners();
+    await refreshDashboard();
+  }
+
+  Future<void> logWeightEntry(double weightKg, DateTime date) async {
+    final dateKey = formatIsoDate(date);
+    final updated = List<Map<String, dynamic>>.from(_weights);
+    final existingIdx = updated.indexWhere((e) => e['dateKey'] == dateKey);
+    final entry = {'dateKey': dateKey, 'weightKg': weightKg};
+    if (existingIdx >= 0) {
+      updated[existingIdx] = entry;
+    } else {
+      updated.add(entry);
+    }
+    updated.sort((a, b) => '${a['dateKey']}'.compareTo('${b['dateKey']}'));
+    _weights = updated;
+    notifyListeners();
+    if (isAuthenticated) {
+      try {
+        await api.addWeight(weightKg, dateKey: dateKey);
+        await refreshDashboard();
+      } catch (_) {}
+    }
+  }
+
   Future<void> refreshDashboard() async {
     if (!isAuthenticated) return;
     try {
-      final mealRes = await api.getMeals();
+      final mealRes = await api.getMeals(date: formatIsoDate(_selectedDate));
       _meals = ((mealRes['meals'] as List?) ?? const [])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();

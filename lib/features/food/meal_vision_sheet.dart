@@ -3,6 +3,7 @@ import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 
 class MealVisionSheet extends StatefulWidget {
   const MealVisionSheet({
@@ -10,11 +11,13 @@ class MealVisionSheet extends StatefulWidget {
     required this.appState,
     required this.response,
     required this.onSaved,
+    this.initialMealDateTime,
   });
 
   final AppState appState;
   final MealVisionResponse response;
   final VoidCallback onSaved;
+  final DateTime? initialMealDateTime;
 
   @override
   State<MealVisionSheet> createState() => _MealVisionSheetState();
@@ -24,9 +27,44 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
   late final List<MealVisionItem> _items = List.of(widget.response.items);
   late final List<HiddenIngredientPrompt> _hidden =
       List.of(widget.response.hiddenIngredients);
+  late DateTime _mealDateTime = widget.initialMealDateTime ?? DateTime.now();
   String _slot = 'lunch';
   bool _saving = false;
   String? _error;
+
+  Future<void> _pickDateTime() async {
+    final picked = await showMizanDateTimeWheelPicker(
+      context,
+      initialDateTime: _mealDateTime,
+      pastDays: 30,
+      futureDays: 0,
+      title: widget.appState.isArabic ? 'وقت وتاريخ الوجبة' : 'Meal Date & Time',
+      isArabic: widget.appState.isArabic,
+    );
+    if (picked != null && mounted) {
+      setState(() => _mealDateTime = picked);
+    }
+  }
+
+  Future<void> _pickTimeOnly() async {
+    final picked = await showMizanTimeWheelPicker(
+      context,
+      initialTime: TimeOfDay.fromDateTime(_mealDateTime),
+      title: widget.appState.isArabic ? 'تعديل وقت الوجبة' : 'Adjust Meal Time',
+      isArabic: widget.appState.isArabic,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _mealDateTime = DateTime(
+          _mealDateTime.year,
+          _mealDateTime.month,
+          _mealDateTime.day,
+          picked.hour,
+          picked.minute,
+        );
+      });
+    }
+  }
 
   Macros get _totals => NutritionEngine.calculateMealVisionTotals(
         items: _items,
@@ -153,10 +191,13 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
       await widget.appState.api.saveMeal({
         'confirmed': true,
         'slot': _slot,
+        'dateKey': formatIsoDate(_mealDateTime),
         'titleAr': widget.response.mealSuggestionAr,
         'titleEn': widget.response.mealSuggestionEn,
         'estimationMode': 'ai_plus_correction',
         'ingredients': ingredients,
+        'notes':
+            'Meal time: ${formatDisplayTime(TimeOfDay.fromDateTime(_mealDateTime), isArabic: false)}',
       });
 
       await widget.appState.refreshDashboard();
@@ -246,6 +287,49 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                       ],
                       selected: {_slot},
                       onSelectionChanged: (v) => setState(() => _slot = v.first),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: MizanPickerField(
+                            label: isAr ? 'تاريخ ووقت الوجبة' : 'Meal Date & Time',
+                            value: formatDisplayDateTime(_mealDateTime, isArabic: isAr),
+                            icon: Icons.schedule_rounded,
+                            onTap: _pickDateTime,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        PressableScale(
+                          onTap: _pickTimeOnly,
+                          child: Container(
+                            height: 60,
+                            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: MizanColors.softMint.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: MizanColors.mizanGreen.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.access_time_rounded, color: MizanColors.forest, size: 18),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isAr ? 'الوقت' : 'Time',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: MizanColors.forest,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     ...List.generate(_items.length, (i) {

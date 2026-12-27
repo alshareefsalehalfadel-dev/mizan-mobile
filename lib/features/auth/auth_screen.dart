@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/features/shell/app_shell.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -18,7 +19,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
-  final _dobCtrl = TextEditingController(text: '1999-05-15');
+  DateTime _dob = DateTime(1999, 5, 15);
   late bool _isSignUp = widget.initialSignUp;
   bool _busy = false;
   bool _coppaBlocked = false;
@@ -29,8 +30,21 @@ class _AuthScreenState extends State<AuthScreen> {
     _emailCtrl.dispose();
     _passCtrl.dispose();
     _nameCtrl.dispose();
-    _dobCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDob() async {
+    final picked = await showMizanDateWheelPicker(
+      context,
+      initialDate: _dob,
+      minDate: DateTime(1920, 1, 1),
+      maxDate: DateTime.now(),
+      title: widget.appState.isArabic ? 'تاريخ الميلاد' : 'Date of Birth',
+      isArabic: widget.appState.isArabic,
+    );
+    if (picked != null && mounted) {
+      setState(() => _dob = picked);
+    }
   }
 
   Future<void> _submit() async {
@@ -42,8 +56,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_isSignUp) {
+        final dobIso = formatIsoDate(_dob);
         // Neutral COPPA <13 age gate BEFORE sending PII
-        final safety = NutritionEngine.evaluateClinicalSafety(dob: _dobCtrl.text.trim());
+        final safety = NutritionEngine.evaluateClinicalSafety(dob: dobIso);
         if (safety.coppaBlocked) {
           setState(() {
             _coppaBlocked = true;
@@ -52,7 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
           return;
         }
         final res = await widget.appState.api.signup(
-          dob: _dobCtrl.text.trim(),
+          dob: dobIso,
           email: _emailCtrl.text.trim(),
           password: _passCtrl.text,
           fullName: _nameCtrl.text.trim(),
@@ -118,12 +133,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ] else ...[
                   if (_isSignUp) ...[
-                    TextField(
-                      controller: _dobCtrl,
-                      keyboardType: TextInputType.datetime,
-                      decoration: InputDecoration(
-                        labelText: isAr ? 'تاريخ الميلاد (YYYY-MM-DD)' : 'Date of Birth (YYYY-MM-DD)',
-                      ),
+                    MizanPickerField(
+                      label: isAr ? 'تاريخ الميلاد' : 'Date of Birth',
+                      value: formatDisplayDate(_dob, isArabic: isAr),
+                      icon: Icons.cake_outlined,
+                      onTap: _pickDob,
                     ),
                     const SizedBox(height: 12),
                     TextField(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/features/shell/app_shell.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _step = 0;
-  final _dobCtrl = TextEditingController(text: '1999-05-15');
+  DateTime _dob = DateTime(1999, 5, 15);
   final _nameCtrl = TextEditingController();
   final _heightCtrl = TextEditingController(text: '176');
   final _weightCtrl = TextEditingController(text: '82');
@@ -30,18 +31,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   void dispose() {
-    _dobCtrl.dispose();
     _nameCtrl.dispose();
     _heightCtrl.dispose();
     _weightCtrl.dispose();
     super.dispose();
   }
 
+  Future<void> _pickDob() async {
+    final picked = await showMizanDateWheelPicker(
+      context,
+      initialDate: _dob,
+      minDate: DateTime(1920, 1, 1),
+      maxDate: DateTime.now(),
+      title: widget.appState.isArabic ? 'تاريخ الميلاد' : 'Date of Birth',
+      isArabic: widget.appState.isArabic,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _dob = picked;
+        _safetyError = null;
+      });
+    }
+  }
+
   void _next() {
     final isAr = widget.appState.isArabic;
+    final dobIso = formatIsoDate(_dob);
     if (_step == 0) {
       try {
-        final s = NutritionEngine.evaluateClinicalSafety(dob: _dobCtrl.text.trim());
+        final s = NutritionEngine.evaluateClinicalSafety(dob: dobIso);
         if (s.coppaBlocked) {
           setState(() => _safetyError = isAr ? s.messageAr : s.messageEn);
           return;
@@ -51,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _step = 1;
         });
       } catch (_) {
-        setState(() => _safetyError = isAr ? 'أدخل تاريخ ميلاد صحيح YYYY-MM-DD' : 'Enter valid DOB YYYY-MM-DD');
+        setState(() => _safetyError = isAr ? 'اختر تاريخ ميلاد صحيح' : 'Select a valid date of birth');
       }
       return;
     }
@@ -59,9 +77,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_step < 4) {
       setState(() => _step += 1);
       if (_step == 4) {
-        final age = NutritionEngine.calculateAgeFromDob(_dobCtrl.text.trim());
+        final age = NutritionEngine.calculateAgeFromDob(dobIso);
         final s = NutritionEngine.evaluateClinicalSafety(
-          dob: _dobCtrl.text.trim(),
+          dob: dobIso,
           isPregnant: _isPregnant,
           hasMedicalConditions: _hasMedical,
           hasEatingDisorderRisk: _hasEdRisk,
@@ -91,7 +109,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       if (widget.appState.isAuthenticated) {
         widget.appState.api.submitOnboarding({
-          'dob': _dobCtrl.text.trim(),
+          'dob': dobIso,
           'fullName': _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
           'sex': _sex.name,
           'heightCm': double.tryParse(_heightCtrl.text) ?? 175,
@@ -184,9 +202,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: const TextStyle(color: MizanColors.muted),
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _dobCtrl,
-            decoration: InputDecoration(labelText: isAr ? 'YYYY-MM-DD' : 'YYYY-MM-DD'),
+          MizanPickerField(
+            label: isAr ? 'تاريخ الميلاد' : 'Date of Birth',
+            value: formatDisplayDate(_dob, isArabic: isAr),
+            icon: Icons.cake_outlined,
+            onTap: _pickDob,
           ),
           if (_safetyError != null) ...[
             const SizedBox(height: 12),

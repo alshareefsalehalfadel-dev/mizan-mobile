@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/features/auth/splash_screen.dart';
 import 'package:mizan_mobile/features/profile/subscribe_screen.dart';
 
@@ -9,6 +10,85 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.appState});
 
   final AppState appState;
+
+  Future<void> _openLogWeightSheet(BuildContext context) async {
+    final isAr = appState.isArabic;
+    final latestWeight = appState.weights.isNotEmpty
+        ? (appState.weights.last['weightKg'] ?? 80).toString()
+        : '80.0';
+    final weightCtrl = TextEditingController(text: latestWeight);
+    var selectedDate = DateTime.now();
+
+    final result = await showDialog<({double weight, DateTime date})>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: MizanColors.background,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            isAr ? 'تسجيل الوزن' : 'Log Weight',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: weightCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: isAr ? 'الوزن (كغ)' : 'Weight (kg)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              MizanPickerField(
+                label: isAr ? 'تاريخ القياس' : 'Log Date',
+                value: formatDisplayDate(
+                  selectedDate,
+                  isArabic: isAr,
+                  showRelativeToday: true,
+                ),
+                icon: Icons.calendar_today_rounded,
+                onTap: () async {
+                  final picked = await showMizanDateWheelPicker(
+                    ctx,
+                    initialDate: selectedDate,
+                    minDate: DateTime(2020, 1, 1),
+                    maxDate: DateTime.now(),
+                    title: isAr ? 'تاريخ تسجيل الوزن' : 'Weight Log Date',
+                    isArabic: isAr,
+                  );
+                  if (picked != null) {
+                    setDialogState(() => selectedDate = picked);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isAr ? 'إلغاء' : 'Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: MizanColors.mizanGreen),
+              onPressed: () {
+                final val = double.tryParse(weightCtrl.text.trim());
+                if (val == null || val < 25 || val > 350) return;
+                Navigator.pop(ctx, (weight: val, date: selectedDate));
+              },
+              child: Text(isAr ? 'حفظ' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    weightCtrl.dispose();
+
+    if (result != null) {
+      await appState.logWeightEntry(result.weight, result.date);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,9 +145,39 @@ class ProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      isAr ? 'تقدم الوزن (كغ)' : 'Weight Trend (kg)',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          isAr ? 'تقدم الوزن (كغ)' : 'Weight Trend (kg)',
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                        ),
+                        PressableScale(
+                          onTap: () => _openLogWeightSheet(context),
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: MizanColors.softMint.withValues(alpha: 0.38),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.add_rounded, size: 15, color: MizanColors.forest),
+                                const SizedBox(width: 4),
+                                Text(
+                                  isAr ? 'تسجيل وزن' : 'Log Weight',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: MizanColors.forest,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 14),
                     SizedBox(

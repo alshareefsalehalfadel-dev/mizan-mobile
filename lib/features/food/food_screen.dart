@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/features/food/meal_vision_sheet.dart';
 
 class FoodScreen extends StatefulWidget {
@@ -25,10 +26,45 @@ class _FoodScreenState extends State<FoodScreen> {
   final _picker = ImagePicker();
   final _noteCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
+  DateTime _mealDateTime = DateTime.now();
   List<Map<String, dynamic>> _foods = [];
   bool _analyzing = false;
   bool _searching = false;
   String? _statusMsg;
+
+  Future<void> _pickMealDateTime() async {
+    final picked = await showMizanDateTimeWheelPicker(
+      context,
+      initialDateTime: _mealDateTime,
+      pastDays: 30,
+      futureDays: 0,
+      title: widget.appState.isArabic ? 'تاريخ ووقت الوجبة' : 'Meal Date & Time',
+      isArabic: widget.appState.isArabic,
+    );
+    if (picked != null && mounted) {
+      setState(() => _mealDateTime = picked);
+    }
+  }
+
+  Future<void> _pickMealTimeOnly() async {
+    final picked = await showMizanTimeWheelPicker(
+      context,
+      initialTime: TimeOfDay.fromDateTime(_mealDateTime),
+      title: widget.appState.isArabic ? 'تعديل وقت الوجبة' : 'Adjust Meal Time',
+      isArabic: widget.appState.isArabic,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _mealDateTime = DateTime(
+          _mealDateTime.year,
+          _mealDateTime.month,
+          _mealDateTime.day,
+          picked.hour,
+          picked.minute,
+        );
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -82,6 +118,7 @@ class _FoodScreenState extends State<FoodScreen> {
         builder: (_) => MealVisionSheet(
           appState: widget.appState,
           response: visionRes,
+          initialMealDateTime: _mealDateTime,
           onSaved: () => _noteCtrl.clear(),
         ),
       );
@@ -127,6 +164,67 @@ class _FoodScreenState extends State<FoodScreen> {
                     hintText: isAr ? 'ملاحظة اختيارية (مثال: شاورما دجاج مع توم)' : 'Optional hint (e.g., grilled chicken + rice)',
                     fillColor: Colors.white.withValues(alpha: 0.94),
                   ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PressableScale(
+                        onTap: _pickMealDateTime,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: MizanColors.softMint.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.schedule_rounded, color: MizanColors.softMint, size: 17),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  formatDisplayDateTime(_mealDateTime, isArabic: isAr),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const Icon(Icons.unfold_more_rounded, color: MizanColors.softMint, size: 16),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    PressableScale(
+                      onTap: _pickMealTimeOnly,
+                      child: Container(
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: MizanColors.softMint.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          isAr ? 'الوقت' : 'Time',
+                          style: const TextStyle(
+                            color: MizanColors.softMint,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Row(
