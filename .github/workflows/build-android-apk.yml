@@ -242,8 +242,13 @@ jobs:
       - name: Verify release keystore signature & package artifacts
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
-          CERT_OUT="$(keytool -printcert -jarfile "$APK")"
-          echo "$CERT_OUT" | head -n 15
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in Android build-tools"
+            exit 1
+          fi
+          CERT_OUT="$("$APKSIGNER" verify --print-certs --verbose "$APK")"
+          echo "$CERT_OUT"
           if ! echo "$CERT_OUT" | grep -q "CN=MIZAN Nutrition"; then
             echo "::error::APK is NOT signed with the persistent MIZAN Nutrition release keystore!"
             exit 1
