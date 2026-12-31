@@ -25,6 +25,7 @@
 | BT-MZM-003 | **Medium** | Generated `AndroidManifest.xml` in CI did not explicitly disable cleartext traffic or Android auto-backup. | Patched `build-android-apk.yml` to set `android:usesCleartextTraffic="false"` and `android:allowBackup="false"`. |
 | BT-MZM-004 | **Medium** | Subscription screen ARL checkbox wording did not clearly distinguish non-auto-renewing gift cards vs cancellation flow (Layer 3 `05`). | Updated `lib/features/profile/subscribe_screen.dart` disclosure copy with explicit non-auto-renew/cancellation terms and legal-review notice. |
 | BT-MZM-005 | **Low** | Missing repo-level Blue Team rule scaffold & Semgrep/TruffleHog/Gitleaks PR scan workflow (Layer 4). | Added `.agent/rules/blue-team-gate.md` and `.github/workflows/ci-blue-team-scan.yml`. |
+| BT-MZM-006 | **Medium** | `.github/workflows/build-android-apk.yml` used unpinned `@v2`/`@v4` tags and did not trigger on `pull_request`. | Pinned all 8 action references to full 40-char commit SHAs (with `# vX` comments) and added `pull_request: branches: [main]` trigger. |
 
 ---
 
