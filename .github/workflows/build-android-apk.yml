@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   secrets-scan:
@@ -26,6 +26,8 @@ jobs:
     name: Build Release Android APK
     needs: secrets-scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -210,6 +212,10 @@ jobs:
               '                android:resource="@xml/mizan_file_paths" />\n'
               '        </provider>\n'
           )
+          if "android:usesCleartextTraffic" not in m:
+              m = m.replace("<application", '<application android:usesCleartextTraffic="false"', 1)
+          if "android:allowBackup" not in m:
+              m = m.replace("<application", '<application android:allowBackup="false"', 1)
           if "mizan.fileprovider" not in m:
               m = m.replace("    </application>", provider + "    </application>", 1)
           manifest.write_text(m, encoding="utf-8")

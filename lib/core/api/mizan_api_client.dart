@@ -59,11 +59,26 @@ class MizanApiClient {
   MizanApiClient({
     String? baseUrl,
     FlutterSecureStorage? storage,
-  })  : _baseUrl = (baseUrl ?? MizanConfig.apiBaseUrl).replaceAll(RegExp(r'/+$'), ''),
+  })  : _baseUrl = _validateBaseUrl(baseUrl ?? MizanConfig.apiBaseUrl),
         _storage = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
             );
+
+  static String _validateBaseUrl(String raw) {
+    final cleaned = raw.trim().replaceAll(RegExp(r'/+$'), '');
+    final uri = Uri.tryParse(cleaned);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+      throw const FormatException('Invalid MIZAN API base URL.');
+    }
+    final scheme = uri.scheme.toLowerCase();
+    final host = uri.host.toLowerCase();
+    final isLocalDev = host == 'localhost' || host == '127.0.0.1';
+    if (scheme != 'https' && !(scheme == 'http' && isLocalDev)) {
+      throw const FormatException('MIZAN API base URL must use HTTPS.');
+    }
+    return cleaned;
+  }
 
   final String _baseUrl;
   final FlutterSecureStorage _storage;

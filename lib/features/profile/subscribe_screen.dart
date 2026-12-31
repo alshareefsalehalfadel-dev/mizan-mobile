@@ -83,8 +83,8 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                   contentPadding: EdgeInsetsDirectional.zero,
                   title: Text(
                     isAr
-                        ? 'أوافق على شروط الاشتراك وسياسة الإلغاء الفوري (سوريا \$5.99/شهرياً • دولي \$9.99/شهرياً).'
-                        : 'I agree to the subscription terms and instant cancellation policy (\$5.99/mo Syria • \$9.99/mo Intl).',
+                        ? 'أوافق على شروط الاشتراك (\$5.99/شهرياً لسوريا • \$9.99/شهرياً دولياً). لا يتم تجديد أكواد البطاقات تلقائياً؛ يمكن الإلغاء فوراً من زر "إلغاء الاشتراك" أدناه. (يُراجع من مستشار قانوني قبل الإطلاق العام).'
+                        : 'I agree to the subscription terms (\$5.99/mo Syria • \$9.99/mo Intl). Gift card codes do not auto-renew; any active recurring plan can be cancelled anytime via the "Cancel Subscription" button below. (Subject to legal review prior to public launch.)',
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
