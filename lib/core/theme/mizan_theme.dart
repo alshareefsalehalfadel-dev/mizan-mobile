@@ -13,6 +13,7 @@ class MizanColors {
   static const Color protein = Color(0xFF5796C8);
   static const Color carbs = Color(0xFFE8A44A);
   static const Color fat = Color(0xFF9A83C7);
+  static const Color warning = Color(0xFFB77019);
   static const Color danger = Color(0xFFC23A3A);
 }
 
