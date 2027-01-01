@@ -1,8 +1,9 @@
 flutter_native_splash:
   color: "#0B3D2E"
-  image: "assets/brand/Milan logo.png"
+  image: "assets/brand/mizan_app_icon_foreground.png"
   android: true
   ios: false
   android_12:
     color: "#0B3D2E"
-    image: "assets/brand/Milan logo.png"
+    image: "assets/brand/mizan_app_icon_foreground.png"
+

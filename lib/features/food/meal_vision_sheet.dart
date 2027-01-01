@@ -219,6 +219,7 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
     final isAr = widget.appState.isArabic;
     final totals = _totals;
 
@@ -229,9 +230,9 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
       expand: false,
       builder: (context, scrollCtrl) {
         return Container(
-          decoration: const BoxDecoration(
-            color: MizanColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: p.surfaceElevated,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
             children: [
@@ -240,7 +241,7 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: MizanColors.forest.withValues(alpha: 0.2),
+                  color: p.divider,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -255,21 +256,21 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                         children: [
                           Text(
                             isAr ? widget.response.mealSuggestionAr : widget.response.mealSuggestionEn,
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.heading),
                           ),
                           Text(
                             widget.response.mode == 'workers_ai' ||
                                     widget.response.mode == 'live_ai'
                                 ? (isAr ? 'تحليل حي بالذكاء الاصطناعي' : 'Live AI Vision')
                                 : (isAr ? 'تحليل محلي احتياطي' : 'Deterministic Estimate Mode'),
-                            style: const TextStyle(fontSize: 12, color: MizanColors.mizanGreen),
+                            style: TextStyle(fontSize: 12, color: p.accent),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: Icon(Icons.close_rounded, color: p.heading),
                     ),
                   ],
                 ),
@@ -279,10 +280,10 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                   margin: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 11),
                   decoration: BoxDecoration(
-                    color: MizanColors.carbs.withValues(alpha: 0.16),
+                    color: p.carbs.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: MizanColors.carbs.withValues(alpha: 0.5),
+                      color: p.carbs.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Row(
@@ -298,10 +299,10 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                           isAr
                               ? 'تقدير منخفض الدقة — يرجى التحقق من الوزن بدقة قبل الحفظ'
                               : 'Low-confidence estimate — please verify exact weights before saving.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: MizanColors.heading,
+                            color: p.heading,
                           ),
                         ),
                       ),
@@ -341,23 +342,23 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                             height: 60,
                             padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
                             decoration: BoxDecoration(
-                              color: MizanColors.softMint.withValues(alpha: 0.3),
+                              color: p.accentSoftBg,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: MizanColors.mizanGreen.withValues(alpha: 0.35),
+                                color: p.accent.withValues(alpha: 0.35),
                               ),
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.access_time_rounded, color: MizanColors.forest, size: 18),
+                                Icon(Icons.access_time_rounded, color: p.heading, size: 18),
                                 const SizedBox(height: 2),
                                 Text(
                                   isAr ? 'الوقت' : 'Time',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: MizanColors.forest,
+                                    color: p.heading,
                                   ),
                                 ),
                               ],
@@ -384,14 +385,14 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                                   Expanded(
                                     child: Text(
                                       isAr ? item.nameAr : item.nameEn,
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.heading),
                                     ),
                                   ),
                                   Container(
                                     padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: (verified ? MizanColors.mizanGreen : MizanColors.carbs)
-                                          .withValues(alpha: 0.14),
+                                      color: (verified ? p.ringStart : p.carbs)
+                                          .withValues(alpha: 0.16),
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                     child: Text(
@@ -399,7 +400,7 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: verified ? MizanColors.mizanGreen : MizanColors.carbs,
+                                        color: verified ? p.accent : p.carbs,
                                       ),
                                     ),
                                   ),
@@ -414,10 +415,10 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                                 spacing: 10,
                                 runSpacing: 4,
                                 children: [
-                                  LtrNumber('${m.kcal.round()} kcal', style: const TextStyle(fontWeight: FontWeight.w800, color: MizanColors.forest)),
-                                  LtrNumber('P ${m.proteinG}g', style: const TextStyle(color: MizanColors.protein, fontWeight: FontWeight.w600)),
-                                  LtrNumber('C ${m.carbsG}g', style: const TextStyle(color: MizanColors.carbs, fontWeight: FontWeight.w600)),
-                                  LtrNumber('F ${m.fatG}g', style: const TextStyle(color: MizanColors.fat, fontWeight: FontWeight.w600)),
+                                  LtrNumber('${m.kcal.round()} kcal', style: TextStyle(fontWeight: FontWeight.w800, color: p.heading)),
+                                  LtrNumber('P ${m.proteinG}g', style: TextStyle(color: p.protein, fontWeight: FontWeight.w600)),
+                                  LtrNumber('C ${m.carbsG}g', style: TextStyle(color: p.carbs, fontWeight: FontWeight.w600)),
+                                  LtrNumber('F ${m.fatG}g', style: TextStyle(color: p.fat, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                               if (item.supportsRawCookedToggle) ...[
@@ -434,25 +435,25 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                               const SizedBox(height: 10),
                               Row(
                                 children: [
-                                  _stepBtn('-50', () => setState(() => item.grams = (item.grams - 50).clamp(5, 2000))),
+                                  _stepBtn(context, '-50', () => setState(() => item.grams = (item.grams - 50).clamp(5, 2000))),
                                   const SizedBox(width: 6),
-                                  _stepBtn('-10', () => setState(() => item.grams = (item.grams - 10).clamp(5, 2000))),
+                                  _stepBtn(context, '-10', () => setState(() => item.grams = (item.grams - 10).clamp(5, 2000))),
                                   const Spacer(),
                                   LtrNumber(
                                     '${item.grams.round()} g',
-                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MizanColors.heading),
+                                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.heading),
                                   ),
                                   const Spacer(),
-                                  _stepBtn('+10', () => setState(() => item.grams = (item.grams + 10).clamp(5, 2000))),
+                                  _stepBtn(context, '+10', () => setState(() => item.grams = (item.grams + 10).clamp(5, 2000))),
                                   const SizedBox(width: 6),
-                                  _stepBtn('+50', () => setState(() => item.grams = (item.grams + 50).clamp(5, 2000))),
+                                  _stepBtn(context, '+50', () => setState(() => item.grams = (item.grams + 50).clamp(5, 2000))),
                                 ],
                               ),
                               Slider(
                                 value: item.grams.clamp(5, 600),
                                 min: 5,
                                 max: 600,
-                                activeColor: MizanColors.mizanGreen,
+                                activeColor: p.ringStart,
                                 onChanged: (val) => setState(() => item.grams = val.roundToDouble()),
                               ),
                             ],
@@ -468,7 +469,7 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                     const SizedBox(height: 14),
                     Text(
                       isAr ? 'مكوّنات مخفية (زيت / صوص)' : 'Hidden ingredients (oil / sauce)',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: p.heading),
                     ),
                     const SizedBox(height: 8),
                     ..._hidden.map((h) => GlassCard(
@@ -482,21 +483,21 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                                 onChanged: (v) => setState(() => h.included = v ?? false),
                               ),
                               Expanded(
-                                child: Text(isAr ? h.nameAr : h.nameEn, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                child: Text(isAr ? h.nameAr : h.nameEn, style: TextStyle(fontWeight: FontWeight.w600, color: p.heading)),
                               ),
-                              _stepBtn('-', () => setState(() => h.grams = (h.grams - 5).clamp(5, 100))),
+                              _stepBtn(context, '-', () => setState(() => h.grams = (h.grams - 5).clamp(5, 100))),
                               Padding(
                                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
-                                child: LtrNumber('${h.grams.round()}g'),
+                                child: LtrNumber('${h.grams.round()}g', style: TextStyle(color: p.heading)),
                               ),
-                              _stepBtn('+', () => setState(() => h.grams = (h.grams + 5).clamp(5, 100))),
+                              _stepBtn(context, '+', () => setState(() => h.grams = (h.grams + 5).clamp(5, 100))),
                             ],
                           ),
                         )),
                     const SizedBox(height: 10),
                     Text(
                       isAr ? widget.response.disclaimerAr : widget.response.disclaimerEn,
-                      style: const TextStyle(fontSize: 12, color: MizanColors.muted),
+                      style: TextStyle(fontSize: 12, color: p.muted),
                       textAlign: TextAlign.center,
                     ),
                     if (_error != null) ...[
@@ -510,10 +511,11 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
               Container(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: p.isDark ? MizanColors.darkSurface : Colors.white,
+                  border: Border(top: BorderSide(color: p.divider)),
                   boxShadow: [
                     BoxShadow(
-                      color: MizanColors.forest.withValues(alpha: 0.1),
+                      color: p.glassShadow,
                       blurRadius: 16,
                       offset: const Offset(0, -4),
                     ),
@@ -527,10 +529,10 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          LtrNumber('${totals.kcal.round()} kcal', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MizanColors.forest)),
-                          LtrNumber('P ${totals.proteinG}g', style: const TextStyle(color: MizanColors.protein, fontWeight: FontWeight.w700)),
-                          LtrNumber('C ${totals.carbsG}g', style: const TextStyle(color: MizanColors.carbs, fontWeight: FontWeight.w700)),
-                          LtrNumber('F ${totals.fatG}g', style: const TextStyle(color: MizanColors.fat, fontWeight: FontWeight.w700)),
+                          LtrNumber('${totals.kcal.round()} kcal', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.heading)),
+                          LtrNumber('P ${totals.proteinG}g', style: TextStyle(color: p.protein, fontWeight: FontWeight.w700)),
+                          LtrNumber('C ${totals.carbsG}g', style: TextStyle(color: p.carbs, fontWeight: FontWeight.w700)),
+                          LtrNumber('F ${totals.fatG}g', style: TextStyle(color: p.fat, fontWeight: FontWeight.w700)),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -540,7 +542,7 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                           width: double.infinity,
                           padding: const EdgeInsetsDirectional.symmetric(vertical: 15),
                           decoration: BoxDecoration(
-                            color: MizanColors.mizanGreen,
+                            gradient: LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Center(
@@ -568,16 +570,17 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
     );
   }
 
-  Widget _stepBtn(String label, VoidCallback onTap) {
+  Widget _stepBtn(BuildContext context, String label, VoidCallback onTap) {
+    final p = context.mizan;
     return PressableScale(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: MizanColors.softMint.withValues(alpha: 0.35),
+          color: p.accentSoftBg,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: MizanColors.forest, fontSize: 12)),
+        child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: p.heading, fontSize: 12)),
       ),
     );
   }

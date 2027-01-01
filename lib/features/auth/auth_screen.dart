@@ -131,6 +131,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
     final isAr = widget.appState.isArabic;
     if (_ageBlocked) {
       return MizanAgeRestrictedView(
@@ -140,149 +141,155 @@ class _AuthScreenState extends State<AuthScreen> {
     }
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(_isSignUp
             ? (isAr ? 'إنشاء حساب' : 'Create Account')
             : (isAr ? 'تسجيل الدخول' : 'Sign In')),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsetsDirectional.all(20),
-          child: GlassCard(
-            padding: const EdgeInsetsDirectional.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Image.asset(
-                    'assets/brand/Milan logo.png',
-                    height: 56,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_isSignUp) ...[
-                  MizanPickerField(
-                    label: isAr ? 'تاريخ الميلاد (18+ فقط)' : 'Date of Birth (18+ only)',
-                    value: formatDisplayDate(_dob, isArabic: isAr),
-                    icon: Icons.cake_outlined,
-                    onTap: _pickDob,
-                  ),
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    value: _isAdultConfirmed,
-                    onChanged: (v) => setState(() {
-                      _isAdultConfirmed = v ?? false;
-                      _error = null;
-                    }),
-                    contentPadding: EdgeInsetsDirectional.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    activeColor: MizanColors.mizanGreen,
-                    title: Text(
-                      isAr
-                          ? 'أؤكد أن عمري 18 سنة أو أكثر'
-                          : 'I confirm I am 18 years or older',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: MizanColors.heading,
+      body: MizanAmbientBackground(
+        child: SafeArea(
+          child: MizanResponsiveBody(
+            maxWidth: 480,
+            child: SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.all(20),
+              child: GlassCard(
+                padding: const EdgeInsetsDirectional.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(
+                      child: MizanBrandLogo(markHeight: 42),
+                    ),
+                    const SizedBox(height: 18),
+                    if (_isSignUp) ...[
+                      MizanPickerField(
+                        label: isAr ? 'تاريخ الميلاد (18+ فقط)' : 'Date of Birth (18+ only)',
+                        value: formatDisplayDate(_dob, isArabic: isAr),
+                        icon: Icons.cake_outlined,
+                        onTap: _pickDob,
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        value: _isAdultConfirmed,
+                        onChanged: (v) => setState(() {
+                          _isAdultConfirmed = v ?? false;
+                          _error = null;
+                        }),
+                        contentPadding: EdgeInsetsDirectional.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: MizanColors.mizanGreen,
+                        title: Text(
+                          isAr
+                              ? 'أؤكد أن عمري 18 سنة أو أكثر'
+                              : 'I confirm I am 18 years or older',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: p.heading,
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () => setState(() => _ageBlocked = true),
+                          icon: Icon(Icons.shield_outlined, size: 16, color: p.muted),
+                          label: Text(
+                            isAr ? 'أقل من 18 سنة' : 'Under 18',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: p.muted,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _nameCtrl,
+                        decoration: InputDecoration(
+                          labelText: isAr ? 'الاسم الكامل' : 'Full Name',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextField(
+                      controller: _emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: isAr ? 'البريد الإلكتروني' : 'Email',
                       ),
                     ),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () => setState(() => _ageBlocked = true),
-                      icon: const Icon(Icons.shield_outlined, size: 16, color: MizanColors.muted),
-                      label: Text(
-                        isAr ? 'أقل من 18 سنة' : 'Under 18',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: MizanColors.muted,
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _passCtrl,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: isAr ? 'كلمة المرور' : 'Password',
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _error!,
+                        style: const TextStyle(color: MizanColors.danger, fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    PressableScale(
+                      onTap: _busy ? null : _submit,
+                      child: Container(
+                        padding: const EdgeInsetsDirectional.symmetric(vertical: 15),
+                        decoration: BoxDecoration(
+                          gradient: (!_isSignUp || _isAdultConfirmed)
+                              ? LinearGradient(colors: [p.ctaStart, p.ctaEnd])
+                              : null,
+                          color: (!_isSignUp || _isAdultConfirmed)
+                              ? null
+                              : MizanColors.mizanGreen.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Center(
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  _isSignUp
+                                      ? (isAr ? 'إنشاء الحساب' : 'Sign Up')
+                                      : (isAr ? 'دخول' : 'Sign In'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _nameCtrl,
-                    decoration: InputDecoration(
-                      labelText: isAr ? 'الاسم الكامل' : 'Full Name',
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _isSignUp = !_isSignUp;
+                        _error = null;
+                      }),
+                      child: Text(
+                        _isSignUp
+                            ? (isAr ? 'لديك حساب بالفعل؟ تسجيل الدخول' : 'Already have an account? Sign In')
+                            : (isAr ? 'مستخدم جديد؟ أنشئ حساباً' : 'New here? Create an account'),
+                        style: TextStyle(color: p.accent, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                TextField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: isAr ? 'البريد الإلكتروني' : 'Email',
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _passCtrl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: isAr ? 'كلمة المرور' : 'Password',
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: const TextStyle(color: MizanColors.danger, fontSize: 13),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                PressableScale(
-                  onTap: _busy ? null : _submit,
-                  child: Container(
-                    padding: const EdgeInsetsDirectional.symmetric(vertical: 15),
-                    decoration: BoxDecoration(
-                      color: (!_isSignUp || _isAdultConfirmed)
-                          ? MizanColors.mizanGreen
-                          : MizanColors.mizanGreen.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Center(
-                      child: _busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              _isSignUp
-                                  ? (isAr ? 'إنشاء الحساب' : 'Sign Up')
-                                  : (isAr ? 'دخول' : 'Sign In'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => setState(() {
-                    _isSignUp = !_isSignUp;
-                    _error = null;
-                  }),
-                  child: Text(
-                    _isSignUp
-                        ? (isAr ? 'لديك حساب بالفعل؟ تسجيل الدخول' : 'Already have an account? Sign In')
-                        : (isAr ? 'مستخدم جديد؟ أنشئ حساباً' : 'New here? Create an account'),
-                    style: const TextStyle(color: MizanColors.forest),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

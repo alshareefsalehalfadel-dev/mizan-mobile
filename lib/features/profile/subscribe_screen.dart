@@ -82,217 +82,226 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
         final expiresAt = widget.appState.subscriptionExpiresAt;
         final expiryShort =
             (expiresAt != null && expiresAt.length >= 10) ? expiresAt.substring(0, 10) : null;
+        final p = context.mizan;
         return Scaffold(
+          extendBodyBehindAppBar: true,
+          backgroundColor: Colors.transparent,
           appBar: AppBar(title: Text(isAr ? 'الاشتراك وطرق الدفع' : 'Subscription & Payments')),
-          body: ListView(
-            padding: const EdgeInsetsDirectional.all(16),
-            children: [
-              if (isActive) ...[
-                GlassCard(
-                  dark: true,
-                  padding: const EdgeInsetsDirectional.all(16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          body: MizanAmbientBackground(
+            child: SafeArea(
+              child: MizanResponsiveBody(
+                maxWidth: 500,
+                child: ListView(
+                  padding: const EdgeInsetsDirectional.all(18),
+                  children: [
+                    if (isActive) ...[
+                      GlassCard(
+                        dark: true,
+                        padding: const EdgeInsetsDirectional.all(16),
+                        child: Row(
                           children: [
-                            Text(
-                              isAr ? 'اشتراك فعّال حالياً' : 'Active Subscription',
-                              style: const TextStyle(
-                                color: MizanColors.softMint,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isAr ? 'اشتراك فعّال حالياً' : 'Active Subscription',
+                                    style: const TextStyle(
+                                      color: MizanColors.softMint,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    widget.appState.subscription?['planId']?.toString() ?? 'MIZAN Premium',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  if (expiryShort != null)
+                                    Text(
+                                      isAr ? 'الوصول متاح حتى $expiryShort' : 'Access until $expiryShort',
+                                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                    ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              widget.appState.subscription?['planId']?.toString() ?? 'MIZAN Premium',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
+                            const SizedBox(width: 8),
+                            PressableScale(
+                              onTap: _openUnsubscribeSheet,
+                              child: Container(
+                                padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
+                                  style: const TextStyle(
+                                    color: MizanColors.danger,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
-                            if (expiryShort != null)
-                              Text(
-                                isAr ? 'الوصول متاح حتى $expiryShort' : 'Access until $expiryShort',
-                                style: const TextStyle(color: Colors.white70, fontSize: 12),
-                              ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      PressableScale(
-                        onTap: _openUnsubscribeSheet,
-                        child: Container(
-                          padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
-                            style: const TextStyle(
-                              color: MizanColors.danger,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 14),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-              GlassCard(
-            padding: const EdgeInsetsDirectional.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  isAr ? 'تفعيل الاشتراك بكود بطاقة ميزان' : 'Redeem MIZAN Gift Card Code',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    'assets/brand/Mizan giftcard.jpg',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _codeCtrl,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(hintText: 'VX7K-92PL-M4QX'),
-                ),
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  value: _arlConsent,
-                  onChanged: (v) => setState(() => _arlConsent = v ?? false),
-                  contentPadding: EdgeInsetsDirectional.zero,
-                  title: Text(
-                    isAr
-                        ? 'أوافق على شروط الاشتراك (\$5.99/شهرياً لسوريا • \$9.99/شهرياً دولياً). لا يتم تجديد أكواد البطاقات تلقائياً؛ يمكن الإلغاء فوراً من زر "إلغاء الاشتراك" أدناه. (يُراجع من مستشار قانوني قبل الإطلاق العام).'
-                        : 'I agree to the subscription terms (\$5.99/mo Syria • \$9.99/mo Intl). Gift card codes do not auto-renew; any active recurring plan can be cancelled anytime via the "Cancel Subscription" button below. (Subject to legal review prior to public launch.)',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                PressableScale(
-                  onTap: (_arlConsent && !_busy) ? _redeem : null,
-                  child: Container(
-                    padding: const EdgeInsetsDirectional.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      color: _arlConsent
-                          ? MizanColors.mizanGreen
-                          : MizanColors.mizanGreen.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      isAr ? 'تفعيل الاشتراك الآن' : 'Activate Subscription',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-                if (_statusMsg != null) ...[
-                  const SizedBox(height: 10),
-                  Text(_statusMsg!, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
-                ],
-              ],
-            ),
-          ),
-          if (MizanConfig.enableExternalSyriaPayments) ...[
-            const SizedBox(height: 16),
-            GlassCard(
-              padding: const EdgeInsetsDirectional.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    isAr ? 'شام كاش (تحويل مباشر)' : 'Sham Cash (Direct Transfer)',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Container(
-                      color: Colors.black,
-                      padding: const EdgeInsetsDirectional.all(8),
-                      child: Image.asset(
-                        'assets/brand/Sham Cash.jpg',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '${isAr ? 'المستلم:' : 'Recipient:'} ${MizanConfig.shamCashRecipient}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  PressableScale(
-                    onTap: () {
-                      Clipboard.setData(const ClipboardData(text: MizanConfig.shamCashAddress));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(isAr ? 'تم نسخ عنوان شام كاش' : 'Sham Cash address copied')),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.all(12),
-                      decoration: BoxDecoration(
-                        color: MizanColors.forest,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                    GlassCard(
+                      padding: const EdgeInsetsDirectional.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(Icons.copy_rounded, color: MizanColors.softMint, size: 16),
-                          SizedBox(width: 8),
-                          Flexible(
-                            child: LtrNumber(
-                              MizanConfig.shamCashAddress,
-                              style: TextStyle(color: Colors.white, fontSize: 11),
+                          Text(
+                            isAr ? 'تفعيل الاشتراك بكود بطاقة ميزان' : 'Redeem MIZAN Gift Card Code',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.heading),
+                          ),
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              'assets/brand/Mizan giftcard.jpg',
+                              fit: BoxFit.contain,
                             ),
                           ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _codeCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: const InputDecoration(hintText: 'VX7K-92PL-M4QX'),
+                          ),
+                          const SizedBox(height: 8),
+                          CheckboxListTile(
+                            value: _arlConsent,
+                            onChanged: (v) => setState(() => _arlConsent = v ?? false),
+                            contentPadding: EdgeInsetsDirectional.zero,
+                            title: Text(
+                              isAr
+                                  ? 'أوافق على شروط الاشتراك (\$5.99/شهرياً لسوريا • \$9.99/شهرياً دولياً). لا يتم تجديد أكواد البطاقات تلقائياً؛ يمكن الإلغاء فوراً من زر "إلغاء الاشتراك" أدناه. (يُراجع من مستشار قانوني قبل الإطلاق العام).'
+                                  : 'I agree to the subscription terms (\$5.99/mo Syria • \$9.99/mo Intl). Gift card codes do not auto-renew; any active recurring plan can be cancelled anytime via the "Cancel Subscription" button below. (Subject to legal review prior to public launch.)',
+                              style: TextStyle(fontSize: 12, color: p.body),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          PressableScale(
+                            onTap: (_arlConsent && !_busy) ? _redeem : null,
+                            child: Container(
+                              padding: const EdgeInsetsDirectional.symmetric(vertical: 14),
+                              decoration: BoxDecoration(
+                                gradient: _arlConsent ? LinearGradient(colors: [p.ctaStart, p.ctaEnd]) : null,
+                                color: _arlConsent ? null : MizanColors.mizanGreen.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                isAr ? 'تفعيل الاشتراك الآن' : 'Activate Subscription',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                          if (_statusMsg != null) ...[
+                            const SizedBox(height: 10),
+                            Text(_statusMsg!, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: p.heading)),
+                          ],
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    isAr
-                        ? 'طرق الدفع المحلية الإضافية: الهرم للحوالات • Paymera'
-                        : 'Additional Syrian methods: Al-Haram Transfer • Paymera',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: MizanColors.muted, fontSize: 12),
-                  ),
-                ],
+                    if (MizanConfig.enableExternalSyriaPayments) ...[
+                      const SizedBox(height: 16),
+                      GlassCard(
+                        padding: const EdgeInsetsDirectional.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              isAr ? 'شام كاش (تحويل مباشر)' : 'Sham Cash (Direct Transfer)',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.heading),
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                color: Colors.black,
+                                padding: const EdgeInsetsDirectional.all(8),
+                                child: Image.asset(
+                                  'assets/brand/Sham Cash.jpg',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              '${isAr ? 'المستلم:' : 'Recipient:'} ${MizanConfig.shamCashRecipient}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w700, color: p.heading),
+                            ),
+                            const SizedBox(height: 8),
+                            PressableScale(
+                              onTap: () {
+                                Clipboard.setData(const ClipboardData(text: MizanConfig.shamCashAddress));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(isAr ? 'تم نسخ عنوان شام كاش' : 'Sham Cash address copied')),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsetsDirectional.all(12),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.copy_rounded, color: MizanColors.softMint, size: 16),
+                                    SizedBox(width: 8),
+                                    Flexible(
+                                      child: LtrNumber(
+                                        MizanConfig.shamCashAddress,
+                                        style: TextStyle(color: Colors.white, fontSize: 11),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              isAr
+                                  ? 'طرق الدفع المحلية الإضافية: الهرم للحوالات • Paymera'
+                                  : 'Additional Syrian methods: Al-Haram Transfer • Paymera',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: p.muted, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _openUnsubscribeSheet,
+                      icon: const Icon(Icons.cancel_outlined, color: MizanColors.danger),
+                      label: Text(
+                        isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
+                        style: const TextStyle(color: MizanColors.danger, fontWeight: FontWeight.w700),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: MizanColors.danger),
+                        padding: const EdgeInsetsDirectional.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _openUnsubscribeSheet,
-            icon: const Icon(Icons.cancel_outlined, color: MizanColors.danger),
-            label: Text(
-              isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
-              style: const TextStyle(color: MizanColors.danger, fontWeight: FontWeight.w700),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: MizanColors.danger),
-              padding: const EdgeInsetsDirectional.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-            ),
           ),
-        ],
-      ),
-    );
+        );
       },
     );
   }

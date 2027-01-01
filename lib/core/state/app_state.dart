@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 
 class AppState extends ChangeNotifier {
   AppState({MizanApiClient? apiClient}) : api = apiClient ?? MizanApiClient();
 
+  static const _themeStorageKey = 'mizan_theme_mode';
+  static const _prefsStorage = FlutterSecureStorage();
+
   final MizanApiClient api;
 
   Locale _locale = const Locale('ar');
+  ThemeMode _themeMode = ThemeMode.light;
   bool _initialized = false;
   bool _loading = false;
   Map<String, dynamic>? _user;
@@ -15,10 +20,10 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic>? _subscription;
   List<Map<String, dynamic>> _meals = [];
   Map<String, dynamic> _summary = {
-    'calories': 1245,
-    'proteinG': 68.0,
-    'carbsG': 142.0,
-    'fatG': 42.0,
+    'calories': 742,
+    'proteinG': 82.0,
+    'carbsG': 90.0,
+    'fatG': 28.0,
   };
   List<Map<String, dynamic>> _weights = [
     {'dateKey': '12-06', 'weightKg': 84.5},
@@ -26,14 +31,16 @@ class AppState extends ChangeNotifier {
     {'dateKey': '12-20', 'weightKg': 83.1},
     {'dateKey': '12-27', 'weightKg': 82.4},
   ];
-  int _targetCalories = 2500;
-  double _targetProteinG = 165;
-  double _targetCarbsG = 260;
-  double _targetFatG = 80;
+  int _targetCalories = 2200;
+  double _targetProteinG = 140;
+  double _targetCarbsG = 220;
+  double _targetFatG = 70;
   DateTime _selectedDate = DateTime.now();
 
   Locale get locale => _locale;
   bool get isArabic => _locale.languageCode == 'ar';
+  ThemeMode get themeMode => _themeMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
   bool get initialized => _initialized;
   bool get loading => _loading;
   bool get isAuthenticated => _user != null;
@@ -66,9 +73,39 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setThemeMode(ThemeMode mode) {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    _persistThemeMode(mode);
+  }
+
+  void toggleThemeMode() {
+    setThemeMode(isDarkMode ? ThemeMode.light : ThemeMode.dark);
+  }
+
+  Future<void> _persistThemeMode(ThemeMode mode) async {
+    try {
+      await _prefsStorage.write(
+        key: _themeStorageKey,
+        value: mode == ThemeMode.dark ? 'dark' : 'light',
+      );
+    } catch (_) {
+      // Ignore storage errors in tests / restricted web contexts
+    }
+  }
+
   Future<void> bootstrap() async {
     _loading = true;
     notifyListeners();
+    try {
+      final savedTheme = await _prefsStorage.read(key: _themeStorageKey);
+      if (savedTheme == 'dark') {
+        _themeMode = ThemeMode.dark;
+      } else if (savedTheme == 'light') {
+        _themeMode = ThemeMode.light;
+      }
+    } catch (_) {}
     try {
       final token = await api.getToken();
       if (token != null && token.isNotEmpty) {

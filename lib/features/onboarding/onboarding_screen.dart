@@ -150,6 +150,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
     final isAr = widget.appState.isArabic;
     if (_ageBlocked) {
       return MizanAgeRestrictedView(
@@ -158,73 +159,82 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     }
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(isAr ? 'إعداد خطتك الذكية (${_step + 1}/5)' : 'Setup Plan (${_step + 1}/5)'),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
-              child: LinearProgressIndicator(
-                value: (_step + 1) / 5,
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(99),
-                backgroundColor: MizanColors.softMint.withValues(alpha: 0.3),
-                color: MizanColors.mizanGreen,
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsetsDirectional.all(20),
-                child: GlassCard(
+      body: MizanAmbientBackground(
+        child: SafeArea(
+          child: MizanResponsiveBody(
+            maxWidth: 480,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                  child: LinearProgressIndicator(
+                    value: (_step + 1) / 5,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(99),
+                    backgroundColor: p.ringTrack,
+                    color: p.ringStart,
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsetsDirectional.all(20),
+                    child: GlassCard(
+                      padding: const EdgeInsetsDirectional.all(20),
+                      child: _buildStep(context, isAr),
+                    ),
+                  ),
+                ),
+                Padding(
                   padding: const EdgeInsetsDirectional.all(20),
-                  child: _buildStep(isAr),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.all(20),
-              child: PressableScale(
-                onTap: _next,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsetsDirectional.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: MizanColors.mizanGreen,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    _step == 4
-                        ? (isAr ? 'الدخول إلى الرئيسية' : 'Enter Home Dashboard')
-                        : (isAr ? 'متابعة' : 'Continue'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                  child: PressableScale(
+                    onTap: _next,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsetsDirectional.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: p.ctaBorder),
+                      ),
+                      child: Text(
+                        _step == 4
+                            ? (isAr ? 'الدخول إلى الرئيسية' : 'Enter Home Dashboard')
+                            : (isAr ? 'متابعة' : 'Continue'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildStep(bool isAr) {
+  Widget _buildStep(BuildContext context, bool isAr) {
+    final p = context.mizan;
     if (_step == 0) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             isAr ? 'تأكيد العمر (18+ فقط)' : 'Age Confirmation (18+ Only)',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.heading),
           ),
           const SizedBox(height: 8),
           Text(
             isAr
                 ? 'تطبيق ميزان مخصص للبالغين بعمر 18 سنة أو أكثر فقط حمايةً للقاصرين.'
                 : 'MIZAN is strictly for adults aged 18 and older to protect minors.',
-            style: const TextStyle(color: MizanColors.muted),
+            style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 16),
           MizanPickerField(
@@ -247,20 +257,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               isAr
                   ? 'أؤكد أن عمري 18 سنة أو أكثر'
                   : 'I confirm I am 18 years or older',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.heading),
             ),
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: () => setState(() => _ageBlocked = true),
-              icon: const Icon(Icons.shield_outlined, size: 16, color: MizanColors.muted),
+              icon: Icon(Icons.shield_outlined, size: 16, color: p.muted),
               label: Text(
                 isAr ? 'أقل من 18 سنة' : 'Under 18',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: MizanColors.muted,
+                  color: p.muted,
                 ),
               ),
             ),
@@ -277,7 +287,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(isAr ? 'البيانات الشخصية' : 'Personal Metrics',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.heading)),
           const SizedBox(height: 12),
           TextField(controller: _nameCtrl, decoration: InputDecoration(labelText: isAr ? 'الاسم' : 'Name')),
           const SizedBox(height: 12),
@@ -309,7 +319,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(isAr ? 'فحص السلامة السريرية' : 'Clinical Safety Check',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.heading)),
           const SizedBox(height: 8),
           CheckboxListTile(
             value: _isPregnant,
@@ -334,7 +344,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(isAr ? 'هدفك ومستوى النشاط' : 'Goal & Activity',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.heading)),
           const SizedBox(height: 12),
           DropdownButtonFormField<NutritionGoalType>(
             initialValue: _goal,
@@ -368,49 +378,53 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(isAr ? 'احتياجك اليومي المحسوب بدقة' : 'Your Deterministic Daily Needs',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.heading)),
         const SizedBox(height: 12),
         if (_safetyError != null)
           Container(
             margin: const EdgeInsetsDirectional.only(bottom: 12),
             padding: const EdgeInsetsDirectional.all(12),
             decoration: BoxDecoration(
-              color: MizanColors.carbs.withValues(alpha: 0.16),
+              color: p.carbs.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(_safetyError!),
           ),
         LtrNumber(
           '${t.calories} kcal',
-          style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: MizanColors.forest),
+          style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: p.heading),
         ),
         const SizedBox(height: 8),
-        Text(isAr ? 'BMR: ${t.bmr} • TDEE: ${t.tdee}' : 'BMR: ${t.bmr} • TDEE: ${t.tdee}'),
+        Text(
+          isAr ? 'BMR: ${t.bmr} • TDEE: ${t.tdee}' : 'BMR: ${t.bmr} • TDEE: ${t.tdee}',
+          style: TextStyle(color: p.muted),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [
-            _macroPill(isAr ? 'البروتين' : 'Protein', '${t.proteinG.round()}g', MizanColors.protein),
+            _macroPill(context, isAr ? 'البروتين' : 'Protein', '${t.proteinG.round()}g', p.protein),
             const SizedBox(width: 8),
-            _macroPill(isAr ? 'الكارب' : 'Carbs', '${t.carbsG.round()}g', MizanColors.carbs),
+            _macroPill(context, isAr ? 'الكارب' : 'Carbs', '${t.carbsG.round()}g', p.carbs),
             const SizedBox(width: 8),
-            _macroPill(isAr ? 'الدهون' : 'Fat', '${t.fatG.round()}g', MizanColors.fat),
+            _macroPill(context, isAr ? 'الدهون' : 'Fat', '${t.fatG.round()}g', p.fat),
           ],
         ),
       ],
     );
   }
 
-  Widget _macroPill(String label, String value, Color color) {
+  Widget _macroPill(BuildContext context, String label, String value, Color color) {
+    final p = context.mizan;
     return Expanded(
       child: Container(
         padding: const EdgeInsetsDirectional.all(12),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: color.withValues(alpha: p.isDark ? 0.18 : 0.12),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: MizanColors.muted)),
+            Text(label, style: TextStyle(fontSize: 12, color: p.muted)),
             const SizedBox(height: 4),
             LtrNumber(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: color)),
           ],

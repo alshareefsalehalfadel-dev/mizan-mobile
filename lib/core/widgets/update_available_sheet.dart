@@ -107,6 +107,7 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
     final isAr = widget.isArabic;
     final remote = widget.result.remote;
     final progress = (_totalBytes > 0)
@@ -126,17 +127,17 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                MizanColors.background.withValues(alpha: 0.94),
-                Colors.white.withValues(alpha: 0.97),
+                p.surfaceElevated.withValues(alpha: 0.96),
+                p.bgMid.withValues(alpha: 0.97),
               ],
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
-              top: BorderSide(color: Colors.white.withValues(alpha: 0.9)),
+              top: BorderSide(color: p.glassBorder),
             ),
             boxShadow: [
               BoxShadow(
-                color: MizanColors.forest.withValues(alpha: 0.16),
+                color: p.glassShadow,
                 blurRadius: 28,
                 offset: const Offset(0, -8),
               ),
@@ -153,7 +154,7 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                     width: 40,
                     height: 4.5,
                     decoration: BoxDecoration(
-                      color: MizanColors.forest.withValues(alpha: 0.2),
+                      color: p.divider,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -165,7 +166,7 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: MizanColors.forest,
+                        gradient: LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
@@ -181,19 +182,19 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                         children: [
                           Text(
                             isAr ? 'تحديث جديد متاح' : 'New Update Available',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: MizanColors.heading,
+                              color: p.heading,
                             ),
                           ),
                           const SizedBox(height: 2),
                           LtrNumber(
                             'v${widget.result.currentVersion} → v${remote.latestVersion}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: MizanColors.mizanGreen,
+                              color: p.accent,
                             ),
                           ),
                         ],
@@ -205,15 +206,15 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: MizanColors.softMint.withValues(alpha: 0.38),
+                        color: p.accentSoftBg,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: LtrNumber(
                         'v${remote.latestVersion}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: MizanColors.forest,
+                          color: p.heading,
                         ),
                       ),
                     ),
@@ -223,18 +224,18 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                 Container(
                   padding: const EdgeInsetsDirectional.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: p.inputFill,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: MizanColors.forest.withValues(alpha: 0.08),
+                      color: p.divider,
                     ),
                   ),
                   child: Text(
                     isAr ? remote.changelogAr : remote.changelogEn,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       height: 1.5,
-                      color: MizanColors.text,
+                      color: p.body,
                     ),
                   ),
                 ),
@@ -247,18 +248,18 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                         _totalBytes > 0
                             ? '${_formatMb(_receivedBytes)} / ${_formatMb(_totalBytes)} MB'
                             : '${_formatMb(_receivedBytes)} MB',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: MizanColors.forest,
+                          color: p.heading,
                         ),
                       ),
                       LtrNumber(
                         pctText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: MizanColors.mizanGreen,
+                          color: p.accent,
                         ),
                       ),
                     ],
@@ -269,9 +270,8 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 8,
-                      backgroundColor:
-                          MizanColors.softMint.withValues(alpha: 0.35),
-                      color: MizanColors.mizanGreen,
+                      backgroundColor: p.ringTrack,
+                      color: p.ringStart,
                     ),
                   ),
                 ],
@@ -283,8 +283,7 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color:
-                          _isError ? MizanColors.danger : MizanColors.mizanGreen,
+                      color: _isError ? MizanColors.danger : p.accent,
                     ),
                   ),
                 ],
@@ -294,9 +293,12 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                   child: Container(
                     padding: const EdgeInsetsDirectional.symmetric(vertical: 15),
                     decoration: BoxDecoration(
+                      gradient: _downloading
+                          ? null
+                          : LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
                       color: _downloading
                           ? MizanColors.mizanGreen.withValues(alpha: 0.65)
-                          : MizanColors.mizanGreen,
+                          : null,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Center(
@@ -319,8 +321,8 @@ class _UpdateAvailableSheetBodyState extends State<_UpdateAvailableSheetBody> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(
                       isAr ? 'لاحقاً' : 'Later',
-                      style: const TextStyle(
-                        color: MizanColors.muted,
+                      style: TextStyle(
+                        color: p.muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

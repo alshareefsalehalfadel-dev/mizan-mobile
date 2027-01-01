@@ -5,9 +5,10 @@ import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
 
 class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({super.key, required this.appState});
+  const DiscoverScreen({super.key, required this.appState, this.embedded = false});
 
   final AppState appState;
+  final bool embedded;
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -69,75 +70,80 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       remainingFatG: widget.appState.targetFatG - (widget.appState.summary['fatG'] ?? 0).toDouble(),
     );
 
+    final palette = context.mizan;
     showModalBottomSheet(
       context: context,
-      backgroundColor: MizanColors.background,
+      backgroundColor: palette.surfaceElevated,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => Padding(
-        padding: const EdgeInsetsDirectional.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              (isAr ? p['nameAr'] : p['nameEn']).toString(),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              (p['barcode'] ?? '').toString(),
-              style: const TextStyle(color: MizanColors.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            GlassCard(
-              padding: const EdgeInsetsDirectional.all(14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  LtrNumber('${macros.kcal.round()} kcal', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  LtrNumber('P ${macros.proteinG}g', style: const TextStyle(color: MizanColors.protein)),
-                  LtrNumber('C ${macros.carbsG}g', style: const TextStyle(color: MizanColors.carbs)),
-                  LtrNumber('F ${macros.fatG}g', style: const TextStyle(color: MizanColors.fat)),
-                ],
+      builder: (ctx) {
+        final pal = ctx.mizan;
+        return Padding(
+          padding: const EdgeInsetsDirectional.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                (isAr ? p['nameAr'] : p['nameEn']).toString(),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: pal.heading),
               ),
-            ),
-            const SizedBox(height: 12),
-            GlassCard(
-              dark: true,
-              padding: const EdgeInsetsDirectional.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isAr ? 'كم يمكنني أن آكل اليوم؟' : 'How much can I eat today?',
-                    style: const TextStyle(color: MizanColors.softMint, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  LtrNumber(
-                    '${smart.recommendedGrams} g  (${smart.resultingCalories} kcal)',
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    isAr ? 'العامل المحدد: ${smart.limitingFactor}' : 'Limiting factor: ${smart.limitingFactor}',
-                    style: const TextStyle(color: MizanColors.softMint, fontSize: 12),
-                  ),
-                ],
+              Text(
+                (p['barcode'] ?? '').toString(),
+                style: TextStyle(color: pal.muted, fontSize: 13),
               ),
-            ),
-          ],
-        ),
-      ),
+              const SizedBox(height: 12),
+              GlassCard(
+                padding: const EdgeInsetsDirectional.all(14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    LtrNumber('${macros.kcal.round()} kcal', style: TextStyle(fontWeight: FontWeight.w800, color: pal.heading)),
+                    LtrNumber('P ${macros.proteinG}g', style: TextStyle(color: pal.protein, fontWeight: FontWeight.w700)),
+                    LtrNumber('C ${macros.carbsG}g', style: TextStyle(color: pal.carbs, fontWeight: FontWeight.w700)),
+                    LtrNumber('F ${macros.fatG}g', style: TextStyle(color: pal.fat, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              GlassCard(
+                dark: true,
+                padding: const EdgeInsetsDirectional.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isAr ? 'كم يمكنني أن آكل اليوم؟' : 'How much can I eat today?',
+                      style: const TextStyle(color: MizanColors.softMint, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    LtrNumber(
+                      '${smart.recommendedGrams} g  (${smart.resultingCalories} kcal)',
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      isAr ? 'العامل المحدد: ${smart.limitingFactor}' : 'Limiting factor: ${smart.limitingFactor}',
+                      style: const TextStyle(color: MizanColors.softMint, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final pal = context.mizan;
     final isAr = widget.appState.isArabic;
-    return Scaffold(
-      appBar: AppBar(title: Text(isAr ? 'اكتشف المنتجات السورية' : 'Discover Products')),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 118),
+    final listBody = MizanResponsiveBody(
+      maxWidth: 520,
+      child: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 18, 118),
         children: [
           Row(
             children: [
@@ -157,8 +163,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: MizanColors.forest,
+                    gradient: LinearGradient(colors: [pal.ctaStart, pal.ctaEnd]),
                     borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: pal.ctaBorder),
                   ),
                   child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white),
                 ),
@@ -176,7 +183,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 child: PressableScale(
                   onTap: () => _showProductDetail(p),
                   child: GlassCard(
-                    borderRadius: 18,
+                    borderRadius: 20,
                     padding: const EdgeInsetsDirectional.all(14),
                     child: Row(
                       children: [
@@ -184,10 +191,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: MizanColors.softMint.withValues(alpha: 0.35),
+                            color: pal.accentSoftBg,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.inventory_2_rounded, color: MizanColors.forest),
+                          child: Icon(Icons.inventory_2_rounded, color: pal.heading),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -195,14 +202,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text((isAr ? p['nameAr'] : p['nameEn']).toString(),
-                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  style: TextStyle(fontWeight: FontWeight.w700, color: pal.heading)),
                               Text((p['brandAr'] ?? '').toString(),
-                                  style: const TextStyle(fontSize: 12, color: MizanColors.muted)),
+                                  style: TextStyle(fontSize: 12, color: pal.muted)),
                             ],
                           ),
                         ),
                         LtrNumber('${n100['calories'] ?? 0} kcal',
-                            style: const TextStyle(fontWeight: FontWeight.w800, color: MizanColors.forest)),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: pal.accent)),
                       ],
                     ),
                   ),
@@ -211,6 +218,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             }),
         ],
       ),
+    );
+
+    if (widget.embedded) {
+      return listBody;
+    }
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(isAr ? 'اكتشف المنتجات السورية' : 'Discover Products')),
+      body: MizanAmbientBackground(child: SafeArea(bottom: false, child: listBody)),
     );
   }
 }

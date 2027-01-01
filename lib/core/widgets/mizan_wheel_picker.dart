@@ -139,6 +139,7 @@ class MizanPickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
     return PressableScale(
       onTap: onTap,
       child: Container(
@@ -147,10 +148,10 @@ class MizanPickerField extends StatelessWidget {
           vertical: 12,
         ),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.85),
+          color: p.inputFill,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: MizanColors.forest.withValues(alpha: 0.14),
+            color: p.divider,
           ),
         ),
         child: Row(
@@ -159,10 +160,10 @@ class MizanPickerField extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: MizanColors.softMint.withValues(alpha: 0.3),
+                color: p.accentSoftBg,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, size: 18, color: MizanColors.forest),
+              child: Icon(icon, size: 18, color: p.heading),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -172,9 +173,9 @@ class MizanPickerField extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: MizanColors.muted,
+                      color: p.muted,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -182,18 +183,18 @@ class MizanPickerField extends StatelessWidget {
                   ltrValue
                       ? LtrNumber(
                           value,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: MizanColors.heading,
+                            color: p.heading,
                           ),
                         )
                       : Text(
                           value,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: MizanColors.heading,
+                            color: p.heading,
                           ),
                         ),
                 ],
@@ -202,7 +203,7 @@ class MizanPickerField extends StatelessWidget {
             Icon(
               Icons.unfold_more_rounded,
               size: 20,
-              color: MizanColors.forest.withValues(alpha: 0.65),
+              color: p.muted,
             ),
           ],
         ),
@@ -330,6 +331,12 @@ class _MizanWheelSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
+    final sheetTop = p.surfaceElevated.withValues(alpha: 0.96);
+    final sheetBottom = p.isDark
+        ? MizanColors.darkCanvasMid.withValues(alpha: 0.98)
+        : Colors.white.withValues(alpha: 0.97);
+
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: BackdropFilter(
@@ -339,21 +346,18 @@ class _MizanWheelSheetFrame extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                MizanColors.background.withValues(alpha: 0.94),
-                Colors.white.withValues(alpha: 0.96),
-              ],
+              colors: [sheetTop, sheetBottom],
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
               top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.9),
+                color: p.glassBorder,
                 width: 1,
               ),
             ),
             boxShadow: [
               BoxShadow(
-                color: MizanColors.forest.withValues(alpha: 0.14),
+                color: p.glassShadow,
                 blurRadius: 28,
                 offset: const Offset(0, -8),
               ),
@@ -369,7 +373,7 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                   width: 40,
                   height: 4.5,
                   decoration: BoxDecoration(
-                    color: MizanColors.forest.withValues(alpha: 0.2),
+                    color: p.divider,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -386,10 +390,10 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                           ),
                           child: Text(
                             isArabic ? 'إلغاء' : 'Cancel',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
-                              color: MizanColors.muted,
+                              color: p.muted,
                             ),
                           ),
                         ),
@@ -400,10 +404,10 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
-                            color: MizanColors.heading,
+                            color: p.heading,
                           ),
                         ),
                       ),
@@ -415,7 +419,7 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                             vertical: 9,
                           ),
                           decoration: BoxDecoration(
-                            color: MizanColors.mizanGreen,
+                            gradient: LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -433,7 +437,7 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                 ),
                 Divider(
                   height: 1,
-                  color: MizanColors.forest.withValues(alpha: 0.08),
+                  color: p.divider,
                 ),
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 14, 18),
@@ -448,10 +452,10 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                             height: highlightHeight,
                             width: double.infinity,
                             decoration: BoxDecoration(
-                              color: MizanColors.softMint.withValues(alpha: 0.18),
+                              color: p.accentSoftBg,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: MizanColors.mizanGreen.withValues(alpha: 0.45),
+                                color: p.accent.withValues(alpha: 0.45),
                                 width: 1,
                               ),
                             ),
@@ -469,8 +473,8 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    MizanColors.background.withValues(alpha: 0.88),
-                                    MizanColors.background.withValues(alpha: 0.0),
+                                    sheetTop.withValues(alpha: 0.9),
+                                    sheetTop.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),
@@ -487,8 +491,8 @@ class _MizanWheelSheetFrame extends StatelessWidget {
                                   begin: Alignment.bottomCenter,
                                   end: Alignment.topCenter,
                                   colors: [
-                                    Colors.white.withValues(alpha: 0.92),
-                                    Colors.white.withValues(alpha: 0.0),
+                                    sheetBottom.withValues(alpha: 0.92),
+                                    sheetBottom.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),
@@ -539,21 +543,26 @@ Widget _buildDrumWheel({
   );
 }
 
-TextStyle _wheelNumeralStyle(bool isSelected, {double fontSize = 19}) => TextStyle(
-      fontFamily: 'Satoshi',
-      fontSize: fontSize,
-      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-      color: isSelected ? MizanColors.forest : MizanColors.muted.withValues(alpha: 0.65),
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+TextStyle _wheelNumeralStyle(BuildContext context, bool isSelected, {double fontSize = 19}) {
+  final p = context.mizan;
+  return TextStyle(
+    fontFamily: 'Satoshi',
+    fontSize: fontSize,
+    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+    color: isSelected ? p.heading : p.muted.withValues(alpha: 0.65),
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
 
-TextStyle _wheelTextStyle(bool isSelected, {required bool isArabic, double fontSize = 16.5}) =>
-    TextStyle(
-      fontFamily: isArabic ? 'Tajawal' : 'Satoshi',
-      fontSize: fontSize,
-      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-      color: isSelected ? MizanColors.forest : MizanColors.muted.withValues(alpha: 0.65),
-    );
+TextStyle _wheelTextStyle(BuildContext context, bool isSelected, {required bool isArabic, double fontSize = 16.5}) {
+  final p = context.mizan;
+  return TextStyle(
+    fontFamily: isArabic ? 'Tajawal' : 'Satoshi',
+    fontSize: fontSize,
+    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+    color: isSelected ? p.heading : p.muted.withValues(alpha: 0.65),
+  );
+}
 
 class _MizanDateWheelSheet extends StatefulWidget {
   const _MizanDateWheelSheet({
@@ -652,7 +661,7 @@ class _MizanDateWheelSheetState extends State<_MizanDateWheelSheet> {
               onChanged: (idx) => setState(() => _day = idx + 1),
               itemBuilder: (idx, selected) => Text(
                 '${idx + 1}',
-                style: _wheelNumeralStyle(selected),
+                style: _wheelNumeralStyle(context, selected),
               ),
             ),
           ),
@@ -672,7 +681,7 @@ class _MizanDateWheelSheetState extends State<_MizanDateWheelSheet> {
                 months[idx],
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _wheelTextStyle(selected, isArabic: widget.isArabic),
+                style: _wheelTextStyle(context, selected, isArabic: widget.isArabic),
               ),
             ),
           ),
@@ -690,7 +699,7 @@ class _MizanDateWheelSheetState extends State<_MizanDateWheelSheet> {
               }),
               itemBuilder: (idx, selected) => Text(
                 '${years[idx]}',
-                style: _wheelNumeralStyle(selected),
+                style: _wheelNumeralStyle(context, selected),
               ),
             ),
           ),
@@ -800,7 +809,7 @@ class _MizanDateTimeWheelSheetState extends State<_MizanDateTimeWheelSheet> {
                 _dayWheelLabel(_dates[idx], _today, isArabic: widget.isArabic),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _wheelTextStyle(selected, isArabic: widget.isArabic, fontSize: 15.5),
+                style: _wheelTextStyle(context, selected, isArabic: widget.isArabic, fontSize: 15.5),
               ),
             ),
           ),
@@ -822,13 +831,13 @@ class _MizanDateTimeWheelSheetState extends State<_MizanDateTimeWheelSheet> {
                       onChanged: (idx) => setState(() => _hour12 = idx + 1),
                       itemBuilder: (idx, selected) => Text(
                         (idx + 1).toString().padLeft(2, '0'),
-                        style: _wheelNumeralStyle(selected),
+                        style: _wheelNumeralStyle(context, selected),
                       ),
                     ),
                   ),
                   Text(
                     ':',
-                    style: _wheelNumeralStyle(true, fontSize: 20),
+                    style: _wheelNumeralStyle(context, true, fontSize: 20),
                   ),
                   Expanded(
                     flex: 2,
@@ -840,7 +849,7 @@ class _MizanDateTimeWheelSheetState extends State<_MizanDateTimeWheelSheet> {
                       onChanged: (idx) => setState(() => _minute = idx),
                       itemBuilder: (idx, selected) => Text(
                         idx.toString().padLeft(2, '0'),
-                        style: _wheelNumeralStyle(selected),
+                        style: _wheelNumeralStyle(context, selected),
                       ),
                     ),
                   ),
@@ -855,6 +864,7 @@ class _MizanDateTimeWheelSheetState extends State<_MizanDateTimeWheelSheet> {
                       itemBuilder: (idx, selected) => Text(
                         periods[idx],
                         style: _wheelTextStyle(
+                          context,
                           selected,
                           isArabic: widget.isArabic,
                           fontSize: widget.isArabic ? 17 : 15,
@@ -947,13 +957,13 @@ class _MizanTimeWheelSheetState extends State<_MizanTimeWheelSheet> {
                 onChanged: (idx) => setState(() => _hour12 = idx + 1),
                 itemBuilder: (idx, selected) => Text(
                   (idx + 1).toString().padLeft(2, '0'),
-                  style: _wheelNumeralStyle(selected, fontSize: 21),
+                  style: _wheelNumeralStyle(context, selected, fontSize: 21),
                 ),
               ),
             ),
             Text(
               ':',
-              style: _wheelNumeralStyle(true, fontSize: 22),
+              style: _wheelNumeralStyle(context, true, fontSize: 22),
             ),
             Expanded(
               flex: 2,
@@ -965,7 +975,7 @@ class _MizanTimeWheelSheetState extends State<_MizanTimeWheelSheet> {
                 onChanged: (idx) => setState(() => _minute = idx),
                 itemBuilder: (idx, selected) => Text(
                   idx.toString().padLeft(2, '0'),
-                  style: _wheelNumeralStyle(selected, fontSize: 21),
+                  style: _wheelNumeralStyle(context, selected, fontSize: 21),
                 ),
               ),
             ),
@@ -980,6 +990,7 @@ class _MizanTimeWheelSheetState extends State<_MizanTimeWheelSheet> {
                 itemBuilder: (idx, selected) => Text(
                   periods[idx],
                   style: _wheelTextStyle(
+                    context,
                     selected,
                     isArabic: widget.isArabic,
                     fontSize: widget.isArabic ? 19 : 17,

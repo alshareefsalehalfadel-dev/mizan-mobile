@@ -5,9 +5,10 @@ import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
 
 class CoachScreen extends StatefulWidget {
-  const CoachScreen({super.key, required this.appState});
+  const CoachScreen({super.key, required this.appState, this.embedded = false});
 
   final AppState appState;
+  final bool embedded;
 
   @override
   State<CoachScreen> createState() => _CoachScreenState();
@@ -72,6 +73,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.mizan;
     final isAr = widget.appState.isArabic;
     final used = widget.appState.quota?['coachMessagesUsed'] ?? 0;
     final prompts = isAr
@@ -86,42 +88,46 @@ class _CoachScreenState extends State<CoachScreen> {
             'How do I fit maqluba into my deficit?',
           ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isAr ? 'المدرب الذكي' : 'AI Nutrition Coach'),
-        actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 16),
-            child: Center(
-              child: LtrNumber(
-                '$used / ${MizanConfig.maxCoachMessagesPerMonth}',
-                style: const TextStyle(color: MizanColors.mizanGreen, fontWeight: FontWeight.w700),
+    final content = MizanResponsiveBody(
+      maxWidth: 520,
+      child: Column(
+        children: [
+          if (widget.embedded)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 4, 18, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isAr ? 'المدرب الذكي' : 'AI Nutrition Coach',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.heading),
+                  ),
+                  LtrNumber(
+                    '$used / ${MizanConfig.maxCoachMessagesPerMonth}',
+                    style: TextStyle(color: p.accent, fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
           SizedBox(
             height: 44,
             child: ListView.separated(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
               scrollDirection: Axis.horizontal,
               itemCount: prompts.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (_, i) => PressableScale(
                 onTap: () => _send(prompts[i]),
                 child: Chip(
-                  backgroundColor: MizanColors.softMint.withValues(alpha: 0.35),
-                  label: Text(prompts[i], style: const TextStyle(fontSize: 12, color: MizanColors.forest)),
+                  backgroundColor: p.accentSoftBg,
+                  label: Text(prompts[i], style: TextStyle(fontSize: 12, color: p.heading)),
                 ),
               ),
             ),
           ),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 16),
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 16),
               itemCount: _messages.length,
               itemBuilder: (_, i) {
                 final m = _messages[i];
@@ -135,26 +141,26 @@ class _CoachScreenState extends State<CoachScreen> {
                       constraints: const BoxConstraints(maxWidth: 320),
                       padding: const EdgeInsetsDirectional.all(14),
                       decoration: BoxDecoration(
-                        color: MizanColors.carbs.withValues(alpha: 0.14),
+                        color: p.carbs.withValues(alpha: p.isDark ? 0.2 : 0.14),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: MizanColors.carbs.withValues(alpha: 0.45),
+                          color: p.carbs.withValues(alpha: 0.45),
                         ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.health_and_safety_outlined,
-                            color: MizanColors.forest,
+                            color: p.heading,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               m['content'] ?? '',
-                              style: const TextStyle(
-                                color: MizanColors.heading,
+                              style: TextStyle(
+                                color: p.heading,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 height: 1.45,
@@ -177,7 +183,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       padding: const EdgeInsetsDirectional.all(14),
                       child: Text(
                         m['content'] ?? '',
-                        style: TextStyle(color: isUser ? Colors.white : MizanColors.text),
+                        style: TextStyle(color: isUser ? Colors.white : p.body),
                       ),
                     ),
                   ),
@@ -186,8 +192,9 @@ class _CoachScreenState extends State<CoachScreen> {
             ),
           ),
           SafeArea(
+            top: false,
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 86),
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 4, 18, 96),
               child: Row(
                 children: [
                   Expanded(
@@ -207,8 +214,8 @@ class _CoachScreenState extends State<CoachScreen> {
                     child: Container(
                       width: 50,
                       height: 50,
-                      decoration: const BoxDecoration(
-                        color: MizanColors.mizanGreen,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [p.ctaStart, p.ctaEnd]),
                         shape: BoxShape.circle,
                       ),
                       child: _sending
@@ -225,6 +232,30 @@ class _CoachScreenState extends State<CoachScreen> {
           ),
         ],
       ),
+    );
+
+    if (widget.embedded) {
+      return content;
+    }
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text(isAr ? 'المدرب الذكي' : 'AI Nutrition Coach'),
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16),
+            child: Center(
+              child: LtrNumber(
+                '$used / ${MizanConfig.maxCoachMessagesPerMonth}',
+                style: TextStyle(color: p.accent, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: MizanAmbientBackground(child: SafeArea(bottom: false, child: content)),
     );
   }
 }
