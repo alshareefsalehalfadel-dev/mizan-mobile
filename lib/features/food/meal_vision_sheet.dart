@@ -258,9 +258,10 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            widget.response.mode == 'live_ai'
+                            widget.response.mode == 'workers_ai' ||
+                                    widget.response.mode == 'live_ai'
                                 ? (isAr ? 'تحليل حي بالذكاء الاصطناعي' : 'Live AI Vision')
-                                : (isAr ? 'تحليل محلي دقيق (وضع تجريبي)' : 'Deterministic Estimate Mode'),
+                                : (isAr ? 'تحليل محلي احتياطي' : 'Deterministic Estimate Mode'),
                             style: const TextStyle(fontSize: 12, color: MizanColors.mizanGreen),
                           ),
                         ],
@@ -273,6 +274,40 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
                   ],
                 ),
               ),
+              if (widget.response.lowConfidenceWarning)
+                Container(
+                  margin: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: MizanColors.carbs.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: MizanColors.carbs.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: MizanColors.warning,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          isAr
+                              ? 'تقدير منخفض الدقة — يرجى التحقق من الوزن بدقة قبل الحفظ'
+                              : 'Low-confidence estimate — please verify exact weights before saving.',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: MizanColors.heading,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Expanded(
                 child: ListView(
                   controller: scrollCtrl,

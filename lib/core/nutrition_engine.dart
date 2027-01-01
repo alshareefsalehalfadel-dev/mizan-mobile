@@ -265,6 +265,11 @@ class NutritionEngine {
     return (bmr * (_activityMultipliers[activityLevel] ?? 1.55)).round();
   }
 
+  static double calculateMaxSafeWeeklyLossKg(double weightKg) {
+    if (weightKg <= 0) return 0.5;
+    return ((weightKg * 0.01).clamp(0.25, 1.0) * 100).round() / 100;
+  }
+
   static DailyTargets calculateDailyTargets({
     required double weightKg,
     required double heightCm,
@@ -272,6 +277,7 @@ class NutritionEngine {
     required Sex sex,
     required ActivityLevel activityLevel,
     required NutritionGoalType goal,
+    double? requestedWeeklyLossKg,
   }) {
     final bmr = calculateBmr(
       weightKg: weightKg,
@@ -283,8 +289,17 @@ class NutritionEngine {
     final minFloor = sex == Sex.male ? 1500 : 1200;
     final flags = <String>[];
 
+    final maxSafeDeficit = (calculateMaxSafeWeeklyLossKg(weightKg) * 1100).round();
+    final requestedDeficit = (requestedWeeklyLossKg != null && requestedWeeklyLossKg > 0)
+        ? (requestedWeeklyLossKg * 1100).round()
+        : 450;
+    final appliedDeficit = math.min(requestedDeficit, maxSafeDeficit);
+    if (goal == NutritionGoalType.cutting && requestedDeficit > maxSafeDeficit) {
+      flags.add('weekly_loss_capped');
+    }
+
     var targetCalories = switch (goal) {
-      NutritionGoalType.cutting => tdee - 450,
+      NutritionGoalType.cutting => tdee - appliedDeficit,
       NutritionGoalType.bulking => tdee + 300,
       NutritionGoalType.maintenance => tdee,
     };

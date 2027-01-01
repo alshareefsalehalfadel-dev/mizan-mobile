@@ -287,9 +287,9 @@ jobs:
           name: MIZAN | ميزان ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest' }}
           make_latest: "true"
           body: |
-            build: 3
-            AR: تفعيل الذكاء الاصطناعي المجاني لتحليل الوجبات والمدرب السوري، بوابة التحقق الصارمة +18، وإلغاء الاشتراك بنقرة واحدة.
-            EN: Live Workers AI Meal Vision & Syrian Arabic Coach, strict 18+ child-safety age gate, and 1-tap Unsubscribe.
+            build: 4
+            AR: درع الحماية السريرية والذكاء الاصطناعي (طبقات 1–4): تنبيه دقة التقدير، حماية الحساسية، منع المحتوى الخطر، وإزالة بيانات EXIF/GPS تلقائياً.
+            EN: Defense-in-depth AI & clinical safety guardrails (Layers 1–4), low-confidence verification banner, allergen protection, and EXIF/GPS stripping.
 
             Permanent direct download:
             https://github.com/alshareefsalehalfadel-dev/mizan-mobile/releases/latest/download/mizan-latest.apk

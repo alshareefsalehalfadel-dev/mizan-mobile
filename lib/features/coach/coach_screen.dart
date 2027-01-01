@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/config.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
@@ -24,8 +25,18 @@ class _CoachScreenState extends State<CoachScreen> {
   }
 
   Future<void> _send(String text) async {
+    final isAr = widget.appState.isArabic;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    if (trimmed.length > 500) {
+      setState(() => _messages.add({
+            'role': 'safety',
+            'content': isAr
+                ? 'يرجى اختصار الرسالة إلى 500 حرف أو أقل.'
+                : 'Please keep your message under 500 characters.',
+          }));
+      return;
+    }
     _msgCtrl.clear();
     setState(() {
       _messages.add({'role': 'user', 'content': trimmed});
@@ -34,10 +45,24 @@ class _CoachScreenState extends State<CoachScreen> {
     try {
       final res = await widget.appState.api.sendCoachMessage(
         trimmed,
-        widget.appState.isArabic ? 'ar' : 'en',
+        isAr ? 'ar' : 'en',
       );
-      final reply = (res['assistantMessage']?['content'] ?? '').toString();
-      setState(() => _messages.add({'role': 'assistant', 'content': reply}));
+      if (res['guardrailTriggered'] == true) {
+        final safeReply =
+            (res['reply'] ?? res['assistantMessage']?['content'] ?? '').toString();
+        setState(() => _messages.add({
+              'role': 'safety',
+              'content': safeReply,
+            }));
+      } else {
+        final reply = (res['assistantMessage']?['content'] ?? '').toString();
+        setState(() => _messages.add({'role': 'assistant', 'content': reply}));
+      }
+    } on MizanApiException catch (e) {
+      setState(() => _messages.add({
+            'role': 'safety',
+            'content': e.localizedMessage(isArabic: isAr),
+          }));
     } catch (e) {
       setState(() => _messages.add({'role': 'assistant', 'content': e.toString()}));
     } finally {
@@ -101,6 +126,46 @@ class _CoachScreenState extends State<CoachScreen> {
               itemBuilder: (_, i) {
                 final m = _messages[i];
                 final isUser = m['role'] == 'user';
+                final isSafety = m['role'] == 'safety';
+                if (isSafety) {
+                  return Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Container(
+                      margin: const EdgeInsetsDirectional.only(bottom: 10),
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      padding: const EdgeInsetsDirectional.all(14),
+                      decoration: BoxDecoration(
+                        color: MizanColors.carbs.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: MizanColors.carbs.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.health_and_safety_outlined,
+                            color: MizanColors.forest,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              m['content'] ?? '',
+                              style: const TextStyle(
+                                color: MizanColors.heading,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
                 return Align(
                   alignment: isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                   child: Container(
@@ -128,6 +193,8 @@ class _CoachScreenState extends State<CoachScreen> {
                   Expanded(
                     child: TextField(
                       controller: _msgCtrl,
+                      maxLength: 500,
+                      buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
                       decoration: InputDecoration(
                         hintText: isAr ? 'اسأل المدرب الذكي...' : 'Ask your AI coach...',
                       ),

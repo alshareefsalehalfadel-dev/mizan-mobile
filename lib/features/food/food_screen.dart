@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
@@ -122,6 +123,18 @@ class _FoodScreenState extends State<FoodScreen> {
           onSaved: () => _noteCtrl.clear(),
         ),
       );
+    } on MizanApiException catch (e) {
+      if (mounted) {
+        if (e.statusCode == 422 || e.code == 'NON_FOOD_IMAGE') {
+          setState(() => _statusMsg = isAr
+              ? 'لم يتم التعرف على طعام واضح في الصورة. يرجى التقاط صورة واضحة للوجبة.'
+              : 'No clear food detected in this photo. Please capture a clear meal photo.');
+        } else if (e.statusCode == 429) {
+          setState(() => _statusMsg = e.localizedMessage(isArabic: isAr));
+        } else {
+          setState(() => _statusMsg = e.localizedMessage(isArabic: isAr));
+        }
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _statusMsg = e.toString());

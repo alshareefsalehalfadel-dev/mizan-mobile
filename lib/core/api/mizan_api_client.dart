@@ -7,11 +7,26 @@ import 'package:mizan_mobile/core/config.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
 
 class MizanApiException implements Exception {
-  MizanApiException(this.message, {this.statusCode, this.code});
+  MizanApiException(
+    this.message, {
+    this.statusCode,
+    this.code,
+    this.messageAr,
+    this.retryAfterSeconds,
+  });
 
   final String message;
   final int? statusCode;
   final String? code;
+  final String? messageAr;
+  final int? retryAfterSeconds;
+
+  String localizedMessage({required bool isArabic}) {
+    if (isArabic && messageAr != null && messageAr!.trim().isNotEmpty) {
+      return messageAr!;
+    }
+    return message;
+  }
 
   @override
   String toString() => message;
@@ -26,6 +41,7 @@ class MealVisionResponse {
     required this.hiddenIngredients,
     required this.disclaimerAr,
     required this.disclaimerEn,
+    this.lowConfidenceWarning = false,
   });
 
   final String mode;
@@ -35,6 +51,7 @@ class MealVisionResponse {
   final List<HiddenIngredientPrompt> hiddenIngredients;
   final String disclaimerAr;
   final String disclaimerEn;
+  final bool lowConfidenceWarning;
 
   factory MealVisionResponse.fromJson(Map<String, dynamic> json) {
     final rawItems = (json['items'] as List?) ?? const [];
@@ -51,6 +68,7 @@ class MealVisionResponse {
           .toList(),
       disclaimerAr: (json['disclaimer_ar'] ?? '').toString(),
       disclaimerEn: (json['disclaimer_en'] ?? '').toString(),
+      lowConfidenceWarning: json['lowConfidenceWarning'] == true,
     );
   }
 }
@@ -113,6 +131,10 @@ class MizanApiClient {
       (decoded['error'] ?? decoded['messageAr'] ?? 'HTTP ${res.statusCode}').toString(),
       statusCode: res.statusCode,
       code: decoded['code']?.toString(),
+      messageAr: decoded['messageAr']?.toString(),
+      retryAfterSeconds: decoded['retryAfterSeconds'] is num
+          ? (decoded['retryAfterSeconds'] as num).toInt()
+          : int.tryParse(res.headers['retry-after'] ?? ''),
     );
   }
 
@@ -240,6 +262,7 @@ class MizanApiClient {
       minHeight: 1024,
       quality: quality,
       format: format,
+      keepExif: false,
     );
 
     if (compressed == null || compressed.isEmpty) {
@@ -250,6 +273,7 @@ class MizanApiClient {
         minHeight: 1024,
         quality: quality,
         format: format,
+        keepExif: false,
       );
     }
 
@@ -261,6 +285,7 @@ class MizanApiClient {
         minHeight: 900,
         quality: quality,
         format: format,
+        keepExif: false,
       );
     }
 

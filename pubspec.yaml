@@ -1,7 +1,7 @@
 name: mizan_mobile
 description: "MIZAN | ميزان — Native AI Nutrition Platform for Syria and abroad."
 publish_to: "none"
-version: 1.2.0+3
+version: 1.2.1+4
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
