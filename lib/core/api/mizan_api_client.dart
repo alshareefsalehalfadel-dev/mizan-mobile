@@ -134,6 +134,7 @@ class MizanApiClient {
 
   Future<Map<String, dynamic>> signup({
     required String dob,
+    bool isAdultConfirmed = true,
     String? email,
     String? password,
     String? fullName,
@@ -145,6 +146,7 @@ class MizanApiClient {
           headers: await _headers(),
           body: jsonEncode({
             'dob': dob,
+            'isAdultConfirmed': isAdultConfirmed,
             if (email != null) 'email': email.trim(),
             if (password != null) 'password': password,
             if (fullName != null) 'fullName': fullName.trim(),
@@ -400,6 +402,16 @@ class MizanApiClient {
           body: jsonEncode(payload),
         )
         .timeout(const Duration(seconds: 20));
+    return _handleResponse(res);
+  }
+
+  Future<Map<String, dynamic>> getSubscriptionStatus() async {
+    final res = await http
+        .get(
+          Uri.parse('$_baseUrl/api/subscriptions/status'),
+          headers: await _headers(includeJson: false),
+        )
+        .timeout(const Duration(seconds: 12));
     return _handleResponse(res);
   }
 

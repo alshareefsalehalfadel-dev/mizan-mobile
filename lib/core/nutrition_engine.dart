@@ -211,20 +211,19 @@ class NutritionEngine {
     DateTime? today,
   }) {
     final age = calculateAgeFromDob(dob, today: today);
-    if (age < 13) {
+    if (age < 18) {
       return const ClinicalSafetyResult(
         safe: false,
         coppaBlocked: true,
-        flags: ['under_13'],
+        flags: ['under_18'],
         messageAr:
-            'عذراً، لا يسمح باستخدام منصة ميزان لمن هم دون سن 13 عاماً حفاظاً على الخصوصية والسلامة.',
+            'عذراً، تطبيق ميزان مخصص للبالغين بعمر 18 سنة أو أكثر فقط حمايةً لسلامة وخصوصية القاصرين.',
         messageEn:
-            'Sorry, MIZAN is not available for users under 13 years of age.',
+            'Sorry, MIZAN is strictly for adults aged 18 and older to protect minors.',
       );
     }
 
     final flags = <String>[];
-    if (age < 18) flags.add('minor');
     if (isPregnant) flags.add('pregnancy');
     if (hasMedicalConditions) flags.add('medical_condition');
     if (hasEatingDisorderRisk) flags.add('eating_disorder_risk');

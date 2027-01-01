@@ -3,7 +3,6 @@ import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
 import 'package:mizan_mobile/features/auth/auth_screen.dart';
 import 'package:mizan_mobile/features/onboarding/onboarding_screen.dart';
-import 'package:mizan_mobile/features/shell/app_shell.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key, required this.appState});
@@ -149,7 +148,7 @@ class SplashScreen extends StatelessWidget {
                     child: PressableScale(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => AppShell(appState: appState),
+                          builder: (_) => OnboardingScreen(appState: appState),
                         ),
                       ),
                       child: Container(
@@ -159,7 +158,7 @@ class SplashScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          isAr ? 'معاينة التطبيق' : 'Preview App',
+                          isAr ? 'معاينة (18+)' : 'Preview (18+)',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: MizanColors.softMint,

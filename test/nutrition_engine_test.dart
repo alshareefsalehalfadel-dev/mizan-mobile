@@ -35,14 +35,22 @@ void main() {
       expect(female.safetyFlags, contains('calorie_floor_applied'));
     });
 
-    test('blocks COPPA under-13 and flags clinical safety risks', () {
+    test('strictly blocks under-18 users and flags clinical safety risks', () {
       final today = DateTime(2026, 12, 27);
-      final coppa = NutritionEngine.evaluateClinicalSafety(
+      final under13 = NutritionEngine.evaluateClinicalSafety(
         dob: '2018-05-01',
         today: today,
       );
-      expect(coppa.coppaBlocked, isTrue);
-      expect(coppa.safe, isFalse);
+      expect(under13.coppaBlocked, isTrue);
+      expect(under13.safe, isFalse);
+
+      final minor17 = NutritionEngine.evaluateClinicalSafety(
+        dob: '2009-12-28',
+        today: today,
+      );
+      expect(minor17.coppaBlocked, isTrue);
+      expect(minor17.safe, isFalse);
+      expect(minor17.flags, contains('under_18'));
 
       final pregnant = NutritionEngine.evaluateClinicalSafety(
         dob: '1995-05-01',

@@ -4,6 +4,7 @@ import 'package:mizan_mobile/core/config.dart';
 import 'package:mizan_mobile/core/services/app_update_service.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/cancel_subscription_sheet.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/core/widgets/update_available_sheet.dart';
 import 'package:mizan_mobile/features/auth/splash_screen.dart';
@@ -294,6 +295,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
+              if (appState.hasActiveSubscription) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final cancelled = await showMizanCancelSubscriptionSheet(
+                        context,
+                        isArabic: isAr,
+                        planName: appState.subscription?['planId']?.toString(),
+                        expiresAt: appState.subscriptionExpiresAt,
+                        onConfirmCancel: () async {
+                          await appState.cancelActiveSubscription();
+                        },
+                      );
+                      if (cancelled && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: MizanColors.mizanGreen,
+                            content: Text(
+                              isAr ? 'تم إلغاء الاشتراك بنجاح.' : 'Subscription cancelled.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.cancel_outlined, color: MizanColors.danger, size: 18),
+                    label: Text(
+                      isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
+                      style: const TextStyle(
+                        color: MizanColors.danger,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: MizanColors.danger.withValues(alpha: 0.55)),
+                      padding: const EdgeInsetsDirectional.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                    ),
+                  ),
+                ),
+              ],
               if (MizanConfig.enableExternalSyriaPayments) ...[
                 const SizedBox(height: 12),
                 PressableScale(

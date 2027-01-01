@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:mizan_mobile/core/config.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/cancel_subscription_sheet.dart';
 
 class SubscribeScreen extends StatefulWidget {
   const SubscribeScreen({super.key, required this.appState});
@@ -45,15 +46,107 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
     }
   }
 
+  Future<void> _openUnsubscribeSheet() async {
+    final isAr = widget.appState.isArabic;
+    final cancelled = await showMizanCancelSubscriptionSheet(
+      context,
+      isArabic: isAr,
+      planName: widget.appState.subscription?['planId']?.toString(),
+      expiresAt: widget.appState.subscriptionExpiresAt,
+      onConfirmCancel: () async {
+        await widget.appState.cancelActiveSubscription();
+      },
+    );
+    if (cancelled && mounted) {
+      final until = widget.appState.subscriptionExpiresAt;
+      final dateStr = (until != null && until.length >= 10) ? until.substring(0, 10) : null;
+      setState(() {
+        _statusMsg = isAr
+            ? (dateStr != null
+                ? 'تم إلغاء الاشتراك. سيبقى وصولك متاحاً حتى $dateStr.'
+                : 'تم إلغاء الاشتراك بنجاح.')
+            : (dateStr != null
+                ? 'Subscription cancelled. Access continues until $dateStr.'
+                : 'Subscription cancelled.');
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isAr = widget.appState.isArabic;
-    return Scaffold(
-      appBar: AppBar(title: Text(isAr ? 'الاشتراك وطرق الدفع' : 'Subscription & Payments')),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.all(16),
-        children: [
-          GlassCard(
+    return ListenableBuilder(
+      listenable: widget.appState,
+      builder: (context, _) {
+        final isAr = widget.appState.isArabic;
+        final isActive = widget.appState.hasActiveSubscription;
+        final expiresAt = widget.appState.subscriptionExpiresAt;
+        final expiryShort =
+            (expiresAt != null && expiresAt.length >= 10) ? expiresAt.substring(0, 10) : null;
+        return Scaffold(
+          appBar: AppBar(title: Text(isAr ? 'الاشتراك وطرق الدفع' : 'Subscription & Payments')),
+          body: ListView(
+            padding: const EdgeInsetsDirectional.all(16),
+            children: [
+              if (isActive) ...[
+                GlassCard(
+                  dark: true,
+                  padding: const EdgeInsetsDirectional.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAr ? 'اشتراك فعّال حالياً' : 'Active Subscription',
+                              style: const TextStyle(
+                                color: MizanColors.softMint,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.appState.subscription?['planId']?.toString() ?? 'MIZAN Premium',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (expiryShort != null)
+                              Text(
+                                isAr ? 'الوصول متاح حتى $expiryShort' : 'Access until $expiryShort',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      PressableScale(
+                        onTap: _openUnsubscribeSheet,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
+                            style: const TextStyle(
+                              color: MizanColors.danger,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              GlassCard(
             padding: const EdgeInsetsDirectional.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,24 +277,23 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
             ),
           ],
           const SizedBox(height: 12),
-          TextButton(
-            onPressed: () async {
-              try {
-                await widget.appState.api.cancelSubscription();
-                if (mounted) {
-                  setState(() => _statusMsg = isAr ? 'تم إلغاء الاشتراك.' : 'Subscription cancelled.');
-                }
-              } catch (e) {
-                if (mounted) setState(() => _statusMsg = e.toString());
-              }
-            },
-            child: Text(
-              isAr ? 'إلغاء الاشتراك' : 'Cancel Subscription',
-              style: const TextStyle(color: MizanColors.danger),
+          OutlinedButton.icon(
+            onPressed: _openUnsubscribeSheet,
+            icon: const Icon(Icons.cancel_outlined, color: MizanColors.danger),
+            label: Text(
+              isAr ? 'إلغاء الاشتراك' : 'Unsubscribe',
+              style: const TextStyle(color: MizanColors.danger, fontWeight: FontWeight.w700),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: MizanColors.danger),
+              padding: const EdgeInsetsDirectional.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
             ),
           ),
         ],
       ),
+    );
+      },
     );
   }
 }

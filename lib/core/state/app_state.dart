@@ -12,6 +12,7 @@ class AppState extends ChangeNotifier {
   bool _loading = false;
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _quota;
+  Map<String, dynamic>? _subscription;
   List<Map<String, dynamic>> _meals = [];
   Map<String, dynamic> _summary = {
     'calories': 1245,
@@ -38,6 +39,19 @@ class AppState extends ChangeNotifier {
   bool get isAuthenticated => _user != null;
   Map<String, dynamic>? get user => _user;
   Map<String, dynamic>? get quota => _quota;
+  Map<String, dynamic>? get subscription => _subscription;
+  bool get hasActiveSubscription {
+    final subStatus = _subscription?['status']?.toString();
+    final userStatus = _user?['subscriptionStatus']?.toString();
+    return subStatus == 'active' ||
+        subStatus == 'trialing' ||
+        (subStatus == null && (userStatus == 'active' || userStatus == 'trialing'));
+  }
+
+  String? get subscriptionExpiresAt =>
+      _subscription?['currentPeriodEnd']?.toString() ??
+      _subscription?['expiresAt']?.toString() ??
+      _user?['subscriptionExpiresAt']?.toString();
   List<Map<String, dynamic>> get meals => _meals;
   Map<String, dynamic> get summary => _summary;
   List<Map<String, dynamic>> get weights => _weights;
@@ -126,6 +140,34 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshSubscription() async {
+    if (!isAuthenticated) return;
+    try {
+      final res = await api.getSubscriptionStatus();
+      _subscription = res['subscription'] is Map
+          ? Map<String, dynamic>.from(res['subscription'] as Map)
+          : null;
+      if (res['quota'] is Map) {
+        _quota = Map<String, dynamic>.from(res['quota'] as Map);
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> cancelActiveSubscription() async {
+    final res = await api.cancelSubscription();
+    if (res['subscription'] is Map) {
+      _subscription = Map<String, dynamic>.from(res['subscription'] as Map);
+    } else if (_subscription != null) {
+      _subscription = {..._subscription!, 'status': 'cancelled'};
+    }
+    if (_user != null) {
+      _user = {..._user!, 'subscriptionStatus': 'cancelled'};
+    }
+    notifyListeners();
+    return res;
+  }
+
   Future<void> refreshDashboard() async {
     if (!isAuthenticated) return;
     try {
@@ -138,6 +180,7 @@ class AppState extends ChangeNotifier {
       }
       final weightLogs = await api.getWeights();
       if (weightLogs.isNotEmpty) _weights = weightLogs;
+      await refreshSubscription();
       notifyListeners();
     } catch (_) {}
   }
@@ -146,6 +189,7 @@ class AppState extends ChangeNotifier {
     await api.logout();
     _user = null;
     _quota = null;
+    _subscription = null;
     _meals = [];
     notifyListeners();
   }

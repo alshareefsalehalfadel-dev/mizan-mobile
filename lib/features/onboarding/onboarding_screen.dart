@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/widgets/age_restricted_screen.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/features/shell/app_shell.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.appState});
+  const OnboardingScreen({
+    super.key,
+    required this.appState,
+    this.onCloseApp,
+  });
 
   final AppState appState;
+  final VoidCallback? onCloseApp;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -17,6 +23,8 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _step = 0;
   DateTime _dob = DateTime(1999, 5, 15);
+  bool _isAdultConfirmed = false;
+  bool _ageBlocked = false;
   final _nameCtrl = TextEditingController();
   final _heightCtrl = TextEditingController(text: '176');
   final _weightCtrl = TextEditingController(text: '82');
@@ -47,9 +55,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       isArabic: widget.appState.isArabic,
     );
     if (picked != null && mounted) {
+      final safety = NutritionEngine.evaluateClinicalSafety(dob: formatIsoDate(picked));
       setState(() {
         _dob = picked;
         _safetyError = null;
+        if (safety.coppaBlocked) {
+          _ageBlocked = true;
+        }
       });
     }
   }
@@ -61,7 +73,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       try {
         final s = NutritionEngine.evaluateClinicalSafety(dob: dobIso);
         if (s.coppaBlocked) {
-          setState(() => _safetyError = isAr ? s.messageAr : s.messageEn);
+          setState(() => _ageBlocked = true);
+          return;
+        }
+        if (!_isAdultConfirmed) {
+          setState(() => _safetyError = isAr
+              ? 'يرجى تأكيد أن عمرك 18 سنة أو أكثر للمتابعة.'
+              : 'Please confirm that you are 18 years or older to continue.');
           return;
         }
         setState(() {
@@ -110,6 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (widget.appState.isAuthenticated) {
         widget.appState.api.submitOnboarding({
           'dob': dobIso,
+          'isAdultConfirmed': _isAdultConfirmed,
           'fullName': _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
           'sex': _sex.name,
           'heightCm': double.tryParse(_heightCtrl.text) ?? 175,
@@ -132,6 +151,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final isAr = widget.appState.isArabic;
+    if (_ageBlocked) {
+      return MizanAgeRestrictedView(
+        isArabic: isAr,
+        onCloseApp: widget.onCloseApp,
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(isAr ? 'إعداد خطتك الذكية (${_step + 1}/5)' : 'Setup Plan (${_step + 1}/5)'),
@@ -191,14 +216,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            isAr ? 'تأكيد تاريخ الميلاد' : 'Date of Birth Check',
+            isAr ? 'تأكيد العمر (18+ فقط)' : 'Age Confirmation (18+ Only)',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(
             isAr
-                ? 'نحتاج تاريخ ميلادك فقط لحساب احتياجك الغذائي بأمان قبل أي بيانات أخرى.'
-                : 'We ask for your DOB first to ensure safe nutrition guidance.',
+                ? 'تطبيق ميزان مخصص للبالغين بعمر 18 سنة أو أكثر فقط حمايةً للقاصرين.'
+                : 'MIZAN is strictly for adults aged 18 and older to protect minors.',
             style: const TextStyle(color: MizanColors.muted),
           ),
           const SizedBox(height: 16),
@@ -208,8 +233,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             icon: Icons.cake_outlined,
             onTap: _pickDob,
           ),
+          const SizedBox(height: 10),
+          CheckboxListTile(
+            value: _isAdultConfirmed,
+            onChanged: (v) => setState(() {
+              _isAdultConfirmed = v ?? false;
+              _safetyError = null;
+            }),
+            contentPadding: EdgeInsetsDirectional.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            activeColor: MizanColors.mizanGreen,
+            title: Text(
+              isAr
+                  ? 'أؤكد أن عمري 18 سنة أو أكثر'
+                  : 'I confirm I am 18 years or older',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _ageBlocked = true),
+              icon: const Icon(Icons.shield_outlined, size: 16, color: MizanColors.muted),
+              label: Text(
+                isAr ? 'أقل من 18 سنة' : 'Under 18',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: MizanColors.muted,
+                ),
+              ),
+            ),
+          ),
           if (_safetyError != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(_safetyError!, style: const TextStyle(color: MizanColors.danger, fontWeight: FontWeight.w600)),
           ],
         ],

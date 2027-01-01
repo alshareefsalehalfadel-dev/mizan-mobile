@@ -287,9 +287,9 @@ jobs:
           name: MIZAN | ميزان ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest' }}
           make_latest: "true"
           body: |
-            build: 2
-            AR: تحديث منتقي التاريخ والوقت بنظام العجلة السلس والتحديث التلقائي داخل التطبيق وتقليص حجم التطبيق.
-            EN: Liquid Glass wheel date/time pickers, seamless in-app updates with persistent signing, and slim arm64 APK.
+            build: 3
+            AR: تفعيل الذكاء الاصطناعي المجاني لتحليل الوجبات والمدرب السوري، بوابة التحقق الصارمة +18، وإلغاء الاشتراك بنقرة واحدة.
+            EN: Live Workers AI Meal Vision & Syrian Arabic Coach, strict 18+ child-safety age gate, and 1-tap Unsubscribe.
 
             Permanent direct download:
             https://github.com/alshareefsalehalfadel-dev/mizan-mobile/releases/latest/download/mizan-latest.apk
