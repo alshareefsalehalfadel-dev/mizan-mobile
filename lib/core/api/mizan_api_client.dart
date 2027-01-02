@@ -679,10 +679,7 @@ class MizanApiClient {
     }
   }
 
-  Future<List<Map<String, dynamic>>> searchFoods(
-    String query, {
-    bool bypassCache = false,
-  }) async {
+  Future<List<Map<String, dynamic>>> searchFoods(String query) async {
     final trimmed = query.trim();
     final uri = Uri.parse('$_baseUrl/api/foods').replace(
       queryParameters: {
@@ -694,14 +691,12 @@ class MizanApiClient {
       cacheKey: 'foods:${trimmed.toLowerCase()}',
       uri: uri,
       listField: 'foods',
-      bypassCache: bypassCache,
     );
   }
 
   Future<List<Map<String, dynamic>>> discoverProducts({
     String? query,
     String? barcode,
-    bool bypassCache = false,
   }) async {
     final trimmedQuery = (query ?? '').trim();
     final trimmedBarcode = (barcode ?? '').trim();
@@ -713,7 +708,6 @@ class MizanApiClient {
       cacheKey: 'discover:${trimmedQuery.toLowerCase()}|${trimmedBarcode.toLowerCase()}',
       uri: uri,
       listField: 'products',
-      bypassCache: bypassCache,
     );
   }
 
