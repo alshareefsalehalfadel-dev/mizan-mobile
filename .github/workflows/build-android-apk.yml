@@ -287,9 +287,9 @@ jobs:
           name: MIZAN | ميزان ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest' }}
           make_latest: "true"
           body: |
-            build: 6
-            AR: تصميم جديد كلياً للواجهة الرئيسية بتأثير الزجاج وهوية ميزان، إضافة الوضع الداكن الاختياري من الإعدادات وحسابي، وتحديث أيقونة التطبيق والشعار الرسمي.
-            EN: Redesigned frosted-glass Home UI matching the MIZAN brand identity, optional Dark Mode theme, and updated official app icon & logo.
+            build: 7
+            AR: تحديث الموثوقية والأمان: مهل اتصال واضحة، إعادة محاولة محدودة لطلبات القراءة فقط، تسجيل خروج تلقائي عند انتهاء الجلسة (401)، تحميل الصور الخاصة بالتوثيق، وتأكيد حذف الحساب بأمان.
+            EN: Backend resilience & auth sync: explicit 8s/25s timeouts, bounded GET retries, strict 401 session-expired logout, authenticated private media loading, and confirmed account deletion.
 
             Permanent direct download:
             https://github.com/alshareefsalehalfadel-dev/mizan-mobile/releases/latest/download/mizan-latest.apk
