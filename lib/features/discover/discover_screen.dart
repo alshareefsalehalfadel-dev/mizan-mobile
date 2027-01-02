@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/utils/debouncer.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key, required this.appState, this.embedded = false});
@@ -16,8 +18,11 @@ class DiscoverScreen extends StatefulWidget {
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
   final _searchCtrl = TextEditingController();
+  final _searchDebouncer = Debouncer();
+  int _searchSeq = 0;
   List<Map<String, dynamic>> _products = [];
   bool _loading = false;
+  String? _errorMsg;
 
   @override
   void initState() {
@@ -27,18 +32,27 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _load({String? query, String? barcode}) async {
-    setState(() => _loading = true);
+    final seq = ++_searchSeq;
+    setState(() {
+      _loading = true;
+      _errorMsg = null;
+    });
     try {
       final list = await widget.appState.api.discoverProducts(query: query, barcode: barcode);
-      if (mounted) setState(() => _products = list);
+      if (!mounted || seq != _searchSeq) return;
+      setState(() => _products = list);
+    } on MizanApiException catch (e) {
+      if (!mounted || seq != _searchSeq) return;
+      setState(() => _errorMsg = e.localizedMessage(isArabic: widget.appState.isArabic));
     } catch (_) {
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _searchSeq) setState(() => _loading = false);
     }
   }
 
@@ -48,6 +62,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
     if (code != null && code.isNotEmpty) {
       _searchCtrl.text = code;
+      _searchDebouncer.cancel();
       await _load(barcode: code);
     }
   }
@@ -150,7 +165,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               Expanded(
                 child: TextField(
                   controller: _searchCtrl,
-                  onSubmitted: (v) => _load(query: v),
+                  onChanged: (v) => _searchDebouncer.run(() => _load(query: v)),
+                  onSubmitted: (v) {
+                    _searchDebouncer.cancel();
+                    _load(query: v);
+                  },
                   decoration: InputDecoration(
                     hintText: isAr ? 'ابحث باسم المنتج أو الباركود' : 'Search product or barcode',
                   ),
@@ -172,6 +191,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ],
           ),
+          if (_errorMsg != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _errorMsg!,
+              style: const TextStyle(
+                color: Color(0xFFD97706),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           if (_loading)
             const Center(child: Padding(padding: EdgeInsetsDirectional.all(24), child: CircularProgressIndicator()))

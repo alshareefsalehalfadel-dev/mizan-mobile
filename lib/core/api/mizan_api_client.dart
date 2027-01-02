@@ -5,8 +5,16 @@ import 'dart:math';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:mizan_mobile/core/cache/catalog_memory_cache.dart';
 import 'package:mizan_mobile/core/config.dart';
 import 'package:mizan_mobile/core/nutrition_engine.dart';
+
+typedef ImageByteCompressor = Future<List<int>?> Function({
+  required String filePath,
+  required int maxDimension,
+  required int quality,
+  required CompressFormat format,
+});
 
 class MizanApiException implements Exception {
   MizanApiException(
@@ -24,6 +32,21 @@ class MizanApiException implements Exception {
   final int? retryAfterSeconds;
 
   String localizedMessage({required bool isArabic}) {
+    if (statusCode == 429) {
+      final wait = retryAfterSeconds;
+      if (wait != null && wait > 0) {
+        return isArabic
+            ? 'طلبات كثيرة مؤقتاً. يرجى الانتظار $wait ثانية قبل المحاولة مجدداً.'
+            : 'Too many requests. Please wait $wait seconds before trying again.';
+      }
+      if (isArabic) {
+        if (messageAr != null && messageAr!.trim().isNotEmpty) {
+          return messageAr!;
+        }
+        return 'طلبات كثيرة مؤقتاً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.';
+      }
+      return 'Too many requests. Please wait a moment before trying again.';
+    }
     if (isArabic && messageAr != null && messageAr!.trim().isNotEmpty) {
       return messageAr!;
     }
@@ -81,6 +104,9 @@ class MizanApiClient {
     FlutterSecureStorage? storage,
     http.Client? httpClient,
     Future<void> Function(Duration)? sleep,
+    DateTime Function()? clock,
+    Duration catalogCacheTtl = const Duration(minutes: 3),
+    int catalogCacheMaxEntries = 50,
     this.onUnauthorized,
     Future<String?> Function()? tokenReader,
     Future<void> Function(String)? tokenWriter,
@@ -92,14 +118,50 @@ class MizanApiClient {
             ),
         _httpClient = httpClient ?? http.Client(),
         _sleep = sleep ?? Future<void>.delayed,
+        _now = clock ?? DateTime.now,
         _tokenReader = tokenReader,
         _tokenWriter = tokenWriter,
-        _tokenClearer = tokenClearer;
+        _tokenClearer = tokenClearer {
+    _catalogCache = CatalogMemoryCache<List<Map<String, dynamic>>>(
+      ttl: catalogCacheTtl,
+      maxEntries: catalogCacheMaxEntries,
+      clock: _now,
+    );
+  }
 
   static const Duration standardTimeout = Duration(seconds: 8);
   static const Duration visionTimeout = Duration(seconds: 25);
+  static const int maxUploadEdgePx = 1280;
+  static const List<({int maxDimension, int quality})> _compressionLadder = [
+    (maxDimension: 1280, quality: 78),
+    (maxDimension: 1024, quality: 68),
+    (maxDimension: 1024, quality: 54),
+    (maxDimension: 800, quality: 44),
+    (maxDimension: 640, quality: 36),
+  ];
   static const int _maxIdempotentGetRetries = 2;
   static const Set<int> _retryableStatusCodes = {502, 503, 504};
+
+  /// Parses an HTTP `Retry-After` header (delta-seconds or RFC 9110 HTTP-date).
+  static int? parseRetryAfterSeconds(String? rawHeader, {DateTime? now}) {
+    if (rawHeader == null) return null;
+    final trimmed = rawHeader.trim();
+    if (trimmed.isEmpty) return null;
+
+    final seconds = int.tryParse(trimmed);
+    if (seconds != null) {
+      return seconds > 0 ? seconds.clamp(1, 3600) : null;
+    }
+
+    try {
+      final targetDate = HttpDate.parse(trimmed);
+      final diffMs = targetDate.difference(now ?? DateTime.now()).inMilliseconds;
+      if (diffMs <= 0) return null;
+      return ((diffMs + 999) ~/ 1000).clamp(1, 3600);
+    } catch (_) {
+      return null;
+    }
+  }
 
   static String _validateBaseUrl(String raw) {
     final cleaned = raw.trim().replaceAll(RegExp(r'/+$'), '');
@@ -120,16 +182,28 @@ class MizanApiClient {
   final FlutterSecureStorage _storage;
   final http.Client _httpClient;
   final Future<void> Function(Duration) _sleep;
+  final DateTime Function() _now;
   final Future<String?> Function()? _tokenReader;
   final Future<void> Function(String)? _tokenWriter;
   final Future<void> Function()? _tokenClearer;
   Future<void> Function()? onUnauthorized;
   bool _handlingUnauthorized = false;
   final Random _rng = Random();
+  late final CatalogMemoryCache<List<Map<String, dynamic>>> _catalogCache;
+  final Map<String, Future<List<Map<String, dynamic>>>> _inflightCatalog = {};
+  final Map<String, DateTime> _rateLimitCooldownUntil = {};
+  int _cacheEpoch = 0;
 
   static const _tokenKey = 'mizan_bearer_token';
 
   String get baseUrl => _baseUrl;
+
+  /// Clears public catalog in-memory cache and pending deduplication entries.
+  void clearCatalogCache() {
+    _cacheEpoch += 1;
+    _catalogCache.clear();
+    _inflightCatalog.clear();
+  }
 
   Future<String?> getToken() {
     final reader = _tokenReader;
@@ -144,6 +218,8 @@ class MizanApiClient {
   }
 
   Future<void> clearToken() {
+    clearCatalogCache();
+    _rateLimitCooldownUntil.clear();
     final clearer = _tokenClearer;
     if (clearer != null) return clearer();
     return _storage.delete(key: _tokenKey);
@@ -201,6 +277,23 @@ class MizanApiClient {
     int maxRetries = _maxIdempotentGetRetries,
   }) async {
     final upper = method.toUpperCase();
+    final cooldownKey = '$upper:${uri.path}';
+    final cooldownUntil = _rateLimitCooldownUntil[cooldownKey];
+    if (cooldownUntil != null) {
+      final remainingMs = cooldownUntil.difference(_now()).inMilliseconds;
+      if (remainingMs > 0) {
+        final remainingSec = ((remainingMs + 999) ~/ 1000).clamp(1, 3600);
+        throw MizanApiException(
+          'Too many requests. Please wait $remainingSec seconds before trying again.',
+          statusCode: 429,
+          code: 'RATE_LIMITED',
+          messageAr: 'طلبات كثيرة مؤقتاً. يرجى الانتظار $remainingSec ثانية قبل المحاولة مجدداً.',
+          retryAfterSeconds: remainingSec,
+        );
+      }
+      _rateLimitCooldownUntil.remove(cooldownKey);
+    }
+
     final canRetry = upper == 'GET';
     final boundedRetries = canRetry ? maxRetries.clamp(0, _maxIdempotentGetRetries) : 0;
 
@@ -223,6 +316,15 @@ class MizanApiClient {
             break;
           default:
             throw UnsupportedError('Unsupported HTTP method: $upper');
+        }
+
+        if (res.statusCode == 429) {
+          final retryAfter = _extractRetryAfterSeconds(res);
+          if (retryAfter != null && retryAfter > 0) {
+            _rateLimitCooldownUntil[cooldownKey] =
+                _now().add(Duration(seconds: retryAfter));
+          }
+          return res;
         }
 
         if (canRetry && _retryableStatusCodes.contains(res.statusCode) && attempt < boundedRetries) {
@@ -257,6 +359,21 @@ class MizanApiClient {
     }
 
     throw StateError('Unreachable retry state');
+  }
+
+  int? _extractRetryAfterSeconds(http.Response res, [Map<String, dynamic>? decoded]) {
+    Map<String, dynamic>? body = decoded;
+    if (body == null) {
+      try {
+        final raw = jsonDecode(utf8.decode(res.bodyBytes));
+        if (raw is Map<String, dynamic>) body = raw;
+      } catch (_) {}
+    }
+    final rawNum = body?['retryAfterSeconds'];
+    if (rawNum is num && rawNum > 0) {
+      return rawNum.ceil().clamp(1, 3600);
+    }
+    return parseRetryAfterSeconds(res.headers['retry-after'], now: _now());
   }
 
   Future<Map<String, dynamic>> _handleResponse(
@@ -296,9 +413,7 @@ class MizanApiClient {
       statusCode: res.statusCode,
       code: decoded['code']?.toString(),
       messageAr: decoded['messageAr']?.toString(),
-      retryAfterSeconds: decoded['retryAfterSeconds'] is num
-          ? (decoded['retryAfterSeconds'] as num).toInt()
-          : int.tryParse(res.headers['retry-after'] ?? ''),
+      retryAfterSeconds: _extractRetryAfterSeconds(res, decoded),
     );
   }
 
@@ -421,44 +536,75 @@ class MizanApiClient {
     await _handleResponse(res);
   }
 
-  Future<String> compressImageToDataUrl(File file) async {
-    var quality = 78;
-    var format = CompressFormat.webp;
-    List<int>? compressed = await FlutterImageCompress.compressWithFile(
-      file.absolute.path,
-      minWidth: 1024,
-      minHeight: 1024,
-      quality: quality,
-      format: format,
-      keepExif: false,
-    );
+  Future<String> compressImageToDataUrl(File file) =>
+      compressImageToDataUrlWithBounds(file);
 
-    if (compressed == null || compressed.isEmpty) {
-      format = CompressFormat.jpeg;
-      compressed = await FlutterImageCompress.compressWithFile(
-        file.absolute.path,
-        minWidth: 1024,
-        minHeight: 1024,
-        quality: quality,
-        format: format,
-        keepExif: false,
+  Future<String> compressImageToDataUrlWithBounds(
+    File file, {
+    ImageByteCompressor? compressor,
+    Future<List<int>> Function()? fallbackReader,
+  }) async {
+    final compress = compressor ??
+        ({
+          required String filePath,
+          required int maxDimension,
+          required int quality,
+          required CompressFormat format,
+        }) =>
+            FlutterImageCompress.compressWithFile(
+              filePath,
+              minWidth: maxDimension,
+              minHeight: maxDimension,
+              quality: quality,
+              format: format,
+              keepExif: false,
+            );
+
+    var selectedFormat = CompressFormat.webp;
+    List<int>? bestBytes;
+
+    for (final format in [CompressFormat.webp, CompressFormat.jpeg]) {
+      var formatUnsupported = false;
+      for (var i = 0; i < _compressionLadder.length; i++) {
+        final step = _compressionLadder[i];
+        final candidate = await compress(
+          filePath: file.absolute.path,
+          maxDimension: step.maxDimension,
+          quality: step.quality,
+          format: format,
+        );
+        if (candidate == null || candidate.isEmpty) {
+          if (i == 0) {
+            formatUnsupported = true;
+          }
+          break;
+        }
+        bestBytes = candidate;
+        selectedFormat = format;
+        if (candidate.length <= MizanConfig.maxUploadBytes) {
+          break;
+        }
+      }
+      if (bestBytes != null && bestBytes.length <= MizanConfig.maxUploadBytes) {
+        break;
+      }
+      if (!formatUnsupported) {
+        break;
+      }
+    }
+
+    final bytes = bestBytes ?? await (fallbackReader ?? file.readAsBytes)();
+    if (bytes.length > MizanConfig.maxUploadBytes) {
+      throw MizanApiException(
+        'Photo is still larger than 450 KB after compression. Please pick a smaller image.',
+        statusCode: 413,
+        code: 'IMAGE_TOO_LARGE',
+        messageAr:
+            'حجم الصورة لا يزال أكبر من 450 كيلوبايت بعد الضغط. يرجى اختيار صورة أصغر.',
       );
     }
 
-    while (compressed != null && compressed.length > MizanConfig.maxUploadBytes && quality > 38) {
-      quality -= 12;
-      compressed = await FlutterImageCompress.compressWithFile(
-        file.absolute.path,
-        minWidth: 900,
-        minHeight: 900,
-        quality: quality,
-        format: format,
-        keepExif: false,
-      );
-    }
-
-    final bytes = compressed ?? await file.readAsBytes();
-    final mime = format == CompressFormat.webp ? 'image/webp' : 'image/jpeg';
+    final mime = selectedFormat == CompressFormat.webp ? 'image/webp' : 'image/jpeg';
     return 'data:$mime;base64,${base64Encode(bytes)}';
   }
 
@@ -483,38 +629,86 @@ class MizanApiClient {
     return MealVisionResponse.fromJson(data);
   }
 
+  List<Map<String, dynamic>> _cloneRows(List<Map<String, dynamic>> rows) =>
+      rows.map((e) => Map<String, dynamic>.from(e)).toList();
+
+  Future<List<Map<String, dynamic>>> _fetchPublicCatalog({
+    required String cacheKey,
+    required Uri uri,
+    required String listField,
+    bool bypassCache = false,
+  }) async {
+    if (!bypassCache) {
+      final cached = _catalogCache.get(cacheKey);
+      if (cached != null) {
+        return _cloneRows(cached);
+      }
+      final inflight = _inflightCatalog[cacheKey];
+      if (inflight != null) {
+        final list = await inflight;
+        return _cloneRows(list);
+      }
+    }
+
+    final epoch = _cacheEpoch;
+    late final Future<List<Map<String, dynamic>>> future;
+    future = () async {
+      final res = await _sendResilient(
+        method: 'GET',
+        uri: uri,
+        headers: await _headers(includeJson: false),
+      );
+      final data = await _handleResponse(res);
+      final rows = ((data[listField] as List?) ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      if (epoch == _cacheEpoch) {
+        _catalogCache.set(cacheKey, _cloneRows(rows));
+      }
+      return rows;
+    }();
+
+    _inflightCatalog[cacheKey] = future;
+    try {
+      final list = await future;
+      return _cloneRows(list);
+    } finally {
+      if (identical(_inflightCatalog[cacheKey], future)) {
+        _inflightCatalog.remove(cacheKey);
+      }
+    }
+  }
+
   Future<List<Map<String, dynamic>>> searchFoods(String query) async {
+    final trimmed = query.trim();
     final uri = Uri.parse('$_baseUrl/api/foods').replace(
       queryParameters: {
-        if (query.trim().isNotEmpty) 'q': query.trim(),
+        if (trimmed.isNotEmpty) 'q': trimmed,
         'limit': '25',
       },
     );
-    final res = await _sendResilient(
-      method: 'GET',
+    return _fetchPublicCatalog(
+      cacheKey: 'foods:${trimmed.toLowerCase()}',
       uri: uri,
-      headers: await _headers(includeJson: false),
+      listField: 'foods',
     );
-    final data = await _handleResponse(res);
-    return ((data['foods'] as List?) ?? const [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
   }
 
-  Future<List<Map<String, dynamic>>> discoverProducts({String? query, String? barcode}) async {
+  Future<List<Map<String, dynamic>>> discoverProducts({
+    String? query,
+    String? barcode,
+  }) async {
+    final trimmedQuery = (query ?? '').trim();
+    final trimmedBarcode = (barcode ?? '').trim();
     final qp = <String, String>{'limit': '25'};
-    if (query != null && query.trim().isNotEmpty) qp['q'] = query.trim();
-    if (barcode != null && barcode.trim().isNotEmpty) qp['barcode'] = barcode.trim();
+    if (trimmedQuery.isNotEmpty) qp['q'] = trimmedQuery;
+    if (trimmedBarcode.isNotEmpty) qp['barcode'] = trimmedBarcode;
     final uri = Uri.parse('$_baseUrl/api/discover').replace(queryParameters: qp);
-    final res = await _sendResilient(
-      method: 'GET',
+    return _fetchPublicCatalog(
+      cacheKey: 'discover:${trimmedQuery.toLowerCase()}|${trimmedBarcode.toLowerCase()}',
       uri: uri,
-      headers: await _headers(includeJson: false),
+      listField: 'products',
     );
-    final data = await _handleResponse(res);
-    return ((data['products'] as List?) ?? const [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
   }
 
   Future<Map<String, dynamic>> submitProduct(Map<String, dynamic> payload) async {

@@ -233,6 +233,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> handleSessionExpired() async {
+    api.clearCatalogCache();
     _user = null;
     _quota = null;
     _subscription = null;
@@ -256,6 +257,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() async {
     await api.logout();
+    api.clearCatalogCache();
     _user = null;
     _quota = null;
     _subscription = null;
