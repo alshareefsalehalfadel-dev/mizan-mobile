@@ -287,9 +287,9 @@ jobs:
           name: MIZAN | ميزان ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest' }}
           make_latest: "true"
           body: |
-            build: 7
-            AR: تحديث الموثوقية والأمان: مهل اتصال واضحة، إعادة محاولة محدودة لطلبات القراءة فقط، تسجيل خروج تلقائي عند انتهاء الجلسة (401)، تحميل الصور الخاصة بالتوثيق، وتأكيد حذف الحساب بأمان.
-            EN: Backend resilience & auth sync: explicit 8s/25s timeouts, bounded GET retries, strict 401 session-expired logout, authenticated private media loading, and confirmed account deletion.
+            build: 8
+            AR: تحسينات السرعة والموثوقية: بحث فوري بتأخير ذكي (250ms)، تخزين مؤقت لقائمة الأطعمة العامة، ضغط صور الوجبات (حتى 1280px و450KB)، وتعامل سلس مع مهلة الانتظار (429 Retry-After).
+            EN: Client speed & resilience polish: 250ms debounced search with stale-response guard, in-memory public catalog TTL cache, bounded meal photo compression (<=1280px / <=450KB), and graceful 429 Retry-After cooldown handling.
 
             Permanent direct download:
             https://github.com/alshareefsalehalfadel-dev/mizan-mobile/releases/latest/download/mizan-latest.apk
