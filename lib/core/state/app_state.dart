@@ -4,7 +4,9 @@ import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 
 class AppState extends ChangeNotifier {
-  AppState({MizanApiClient? apiClient}) : api = apiClient ?? MizanApiClient();
+  AppState({MizanApiClient? apiClient}) : api = apiClient ?? MizanApiClient() {
+    api.onUnauthorized = handleSessionExpired;
+  }
 
   static const _themeStorageKey = 'mizan_theme_mode';
   static const _prefsStorage = FlutterSecureStorage();
@@ -15,6 +17,7 @@ class AppState extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.light;
   bool _initialized = false;
   bool _loading = false;
+  String? _sessionExpiredNotice;
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _quota;
   Map<String, dynamic>? _subscription;
@@ -44,6 +47,13 @@ class AppState extends ChangeNotifier {
   bool get initialized => _initialized;
   bool get loading => _loading;
   bool get isAuthenticated => _user != null;
+  String? get sessionExpiredNotice => _sessionExpiredNotice;
+
+  String? consumeSessionExpiredNotice() {
+    final msg = _sessionExpiredNotice;
+    _sessionExpiredNotice = null;
+    return msg;
+  }
   Map<String, dynamic>? get user => _user;
   Map<String, dynamic>? get quota => _quota;
   Map<String, dynamic>? get subscription => _subscription;
@@ -222,12 +232,35 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> handleSessionExpired() async {
+    _user = null;
+    _quota = null;
+    _subscription = null;
+    _meals = [];
+    _sessionExpiredNotice = isArabic
+        ? 'انتهت جلستك، يرجى تسجيل الدخول مجدداً.'
+        : 'Your session expired. Please sign in again.';
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> deleteAccountAndReset() async {
+    final result = await api.deleteAccount();
+    _user = null;
+    _quota = null;
+    _subscription = null;
+    _meals = [];
+    _sessionExpiredNotice = null;
+    notifyListeners();
+    return result;
+  }
+
   Future<void> signOut() async {
     await api.logout();
     _user = null;
     _quota = null;
     _subscription = null;
     _meals = [];
+    _sessionExpiredNotice = null;
     notifyListeners();
   }
 }

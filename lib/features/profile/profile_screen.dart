@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/config.dart';
 import 'package:mizan_mobile/core/services/app_update_service.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
@@ -563,8 +564,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           );
                           if (confirm == true) {
-                            await appState.api.deleteAccount();
-                            await appState.signOut();
+                            try {
+                              await appState.deleteAccountAndReset();
+                              if (!context.mounted) return;
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(builder: (_) => SplashScreen(appState: appState)),
+                                (_) => false,
+                              );
+                            } on MizanApiException catch (err) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: MizanColors.danger,
+                                  content: Text(err.localizedMessage(isArabic: isAr)),
+                                ),
+                              );
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: MizanColors.danger,
+                                  content: Text(
+                                    isAr
+                                        ? 'تعذّر حذف الحساب حالياً، يرجى المحاولة لاحقاً.'
+                                        : 'Could not delete account right now. Please try again.',
+                                  ),
+                                ),
+                              );
+                            }
                           }
                         },
                         icon: const Icon(Icons.delete_forever_rounded, color: MizanColors.danger),

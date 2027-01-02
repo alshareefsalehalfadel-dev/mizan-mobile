@@ -17,6 +17,35 @@ class MizanApp extends StatefulWidget {
 
 class _MizanAppState extends State<MizanApp> {
   bool _precached = false;
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.appState.addListener(_onAppStateChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.appState.removeListener(_onAppStateChanged);
+    super.dispose();
+  }
+
+  void _onAppStateChanged() {
+    final notice = widget.appState.consumeSessionExpiredNotice();
+    if (notice == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      _messengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(notice),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -41,6 +70,8 @@ class _MizanAppState extends State<MizanApp> {
       listenable: appState,
       builder: (context, _) {
         return MaterialApp(
+          navigatorKey: _navigatorKey,
+          scaffoldMessengerKey: _messengerKey,
           title: 'MIZAN | ميزان',
           debugShowCheckedModeBanner: false,
           locale: appState.locale,
