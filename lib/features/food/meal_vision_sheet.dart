@@ -210,8 +210,10 @@ class _MealVisionSheetState extends State<MealVisionSheet> {
           backgroundColor: MizanColors.mizanGreen,
         ),
       );
+    } on MizanApiException catch (e) {
+      if (mounted) setState(() => _error = e.localizedMessage(isArabic: isAr));
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mizan_mobile/core/api/mizan_api_client.dart';
 import 'package:mizan_mobile/core/state/app_state.dart';
 import 'package:mizan_mobile/core/theme/mizan_theme.dart';
+import 'package:mizan_mobile/core/utils/debouncer.dart';
 import 'package:mizan_mobile/core/widgets/mizan_wheel_picker.dart';
 import 'package:mizan_mobile/features/food/meal_vision_sheet.dart';
 
@@ -27,11 +28,14 @@ class _FoodScreenState extends State<FoodScreen> {
   final _picker = ImagePicker();
   final _noteCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
+  final _searchDebouncer = Debouncer();
+  int _searchSeq = 0;
   DateTime _mealDateTime = DateTime.now();
   List<Map<String, dynamic>> _foods = [];
   bool _analyzing = false;
   bool _searching = false;
   String? _statusMsg;
+  String? _searchErrorMsg;
 
   Future<void> _pickMealDateTime() async {
     final picked = await showMizanDateTimeWheelPicker(
@@ -75,19 +79,28 @@ class _FoodScreenState extends State<FoodScreen> {
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _noteCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _loadFoods(String q) async {
-    setState(() => _searching = true);
+    final seq = ++_searchSeq;
+    setState(() {
+      _searching = true;
+      _searchErrorMsg = null;
+    });
     try {
       final list = await widget.appState.api.searchFoods(q);
-      if (mounted) setState(() => _foods = list);
+      if (!mounted || seq != _searchSeq) return;
+      setState(() => _foods = list);
+    } on MizanApiException catch (e) {
+      if (!mounted || seq != _searchSeq) return;
+      setState(() => _searchErrorMsg = e.localizedMessage(isArabic: widget.appState.isArabic));
     } catch (_) {
     } finally {
-      if (mounted) setState(() => _searching = false);
+      if (mounted && seq == _searchSeq) setState(() => _searching = false);
     }
   }
 
@@ -95,8 +108,8 @@ class _FoodScreenState extends State<FoodScreen> {
     final isAr = widget.appState.isArabic;
     try {
       final picked = source == ImageSource.camera
-          ? await _picker.pickImage(source: ImageSource.camera, maxWidth: 1280)
-          : await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1280);
+          ? await _picker.pickImage(source: ImageSource.camera, maxWidth: 1280, maxHeight: 1280)
+          : await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, maxHeight: 1280);
       if (picked == null) return;
 
       setState(() {
@@ -324,15 +337,33 @@ class _FoodScreenState extends State<FoodScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: _searchCtrl,
-                  onSubmitted: _loadFoods,
+                  onChanged: (v) => _searchDebouncer.run(() => _loadFoods(v)),
+                  onSubmitted: (v) {
+                    _searchDebouncer.cancel();
+                    _loadFoods(v);
+                  },
                   decoration: InputDecoration(
                     hintText: isAr ? 'ابحث عن: مقلوبة، كبة، فتة حمص...' : 'Search: Maqluba, Kibbeh, Fatteh...',
                     suffixIcon: IconButton(
                       icon: Icon(Icons.search_rounded, color: p.accent),
-                      onPressed: () => _loadFoods(_searchCtrl.text),
+                      onPressed: () {
+                        _searchDebouncer.cancel();
+                        _loadFoods(_searchCtrl.text);
+                      },
                     ),
                   ),
                 ),
+                if (_searchErrorMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _searchErrorMsg!,
+                    style: const TextStyle(
+                      color: Color(0xFFD97706),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 if (_searching)
                   const Center(child: Padding(padding: EdgeInsetsDirectional.all(20), child: CircularProgressIndicator()))
